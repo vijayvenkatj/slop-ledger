@@ -279,17 +279,3 @@ private fun CategorySheetContent(
     }
 }
 
-@Composable
-fun SheetSegmented(
-    options: List<String>,
-    selectedIndex: Int,
-    onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    SegmentedControl(
-        options = options,
-        selectedIndex = selectedIndex,
-        onSelect = onSelect,
-        modifier = modifier,
-    )
-}

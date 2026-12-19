@@ -25,9 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -54,18 +52,6 @@ import java.time.LocalTime
 import java.time.YearMonth
 import java.util.Locale
 import kotlin.math.min
-
-fun Modifier.dottedUnderline(color: Color = Ledger.LineStrong): Modifier = drawWithContent {
-    drawContent()
-    val y = size.height - 0.5.dp.toPx().coerceAtLeast(0f)
-    drawLine(
-        color = color,
-        start = androidx.compose.ui.geometry.Offset(0f, y),
-        end = androidx.compose.ui.geometry.Offset(size.width, y),
-        strokeWidth = 1.dp.toPx(),
-        pathEffect = PathEffect.dashPathEffect(floatArrayOf(1.dp.toPx(), 2.2.dp.toPx()), 0f),
-    )
-}
 
 @Composable
 fun WhenPickerSheet(

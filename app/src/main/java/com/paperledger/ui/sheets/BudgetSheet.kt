@@ -1,5 +1,8 @@
 package com.paperledger.ui.sheets
 
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -178,6 +181,11 @@ private fun BudgetSheetContent(
         onClose()
     }
 
+    val amountFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        delay(220)
+        runCatching { amountFocus.requestFocus() }
+    }
     LedgerSheet(
         title = state.title,
         onDismissRequest = onDismissed,
@@ -224,6 +232,7 @@ private fun BudgetSheetContent(
                 value = "₹$raw",
                 onValueChange = { incoming -> raw = sanitizeAmount(incoming) },
                 modifier = Modifier.fillMaxWidth(),
+                focusRequester = amountFocus,
                 label = "Amount",
                 placeholder = "₹0",
                 keyboardOptions = KeyboardOptions(

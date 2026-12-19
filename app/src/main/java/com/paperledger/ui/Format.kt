@@ -1,9 +1,7 @@
 package com.paperledger.ui
 
 import com.paperledger.core.date.Dates
-import com.paperledger.core.model.Autopay
 import java.time.LocalDate
-import java.util.Locale
 
 fun countWord(n: Int): String = when (n) {
     0 -> "no"
@@ -22,36 +20,7 @@ fun countWord(n: Int): String = when (n) {
     else -> n.toString()
 }
 
-fun plansPhrase(n: Int): String = when (n) {
-    0 -> "no active plans"
-    1 -> "one active plan"
-    in 2..12 -> "${countWord(n)} active plans"
-    else -> "$n active plans"
-}
-
 fun daysUntil(dueEpochDay: Long, today: LocalDate): Long = dueEpochDay - today.toEpochDay()
-
-fun dueSubtitle(days: Long, due: LocalDate): String = when {
-    days < 0 -> "due ${-days} ${if (-days == 1L) "day" else "days"} ago · renews on the ${Dates.ordinal(due.dayOfMonth)}"
-    days == 0L -> "due today · renews on the ${Dates.ordinal(due.dayOfMonth)}"
-    days == 1L -> "due tomorrow · renews on the ${Dates.ordinal(due.dayOfMonth)}"
-    else -> "due in $days days · renews on the ${Dates.ordinal(due.dayOfMonth)}"
-}
-
-fun incomeSubtitle(days: Long, due: LocalDate): String = when {
-    days < 0 -> "expected ${-days} ${if (-days == 1L) "day" else "days"} ago · repeats on the ${Dates.ordinal(due.dayOfMonth)}"
-    days == 0L -> "expected today · repeats on the ${Dates.ordinal(due.dayOfMonth)}"
-    days == 1L -> "expected tomorrow · repeats on the ${Dates.ordinal(due.dayOfMonth)}"
-    else -> "expected in $days days · repeats on the ${Dates.ordinal(due.dayOfMonth)}"
-}
-
-fun cadenceLabel(intervalMonths: Int): String? = when {
-    intervalMonths <= 0 -> "one-time"
-    intervalMonths == 1 -> null
-    intervalMonths == 3 -> "every 3 months"
-    intervalMonths == 12 -> "every year"
-    else -> "every $intervalMonths months"
-}
 
 fun duePhrase(days: Long, income: Boolean = false): String {
     val verb = if (income) "expected" else "due"
@@ -61,22 +30,6 @@ fun duePhrase(days: Long, income: Boolean = false): String {
         days == 1L -> "$verb tomorrow"
         else -> "$verb in $days days"
     }
-}
-
-fun isDueSoon(days: Long): Boolean = days <= 7
-
-fun nextPillText(plan: Autopay, today: LocalDate): String {
-    val due = LocalDate.ofEpochDay(plan.nextDueEpochDay)
-    val days = daysUntil(plan.nextDueEpochDay, today)
-    val name = plan.name.uppercase(Locale.ROOT)
-    val relative = when {
-        days < 0 -> "DUE ${Dates.formatShort(due, today).uppercase(Locale.ROOT)}"
-        days == 0L -> "TODAY"
-        days == 1L -> "TOMORROW"
-        days <= 7 -> "IN $days DAYS"
-        else -> "ON ${Dates.formatShort(due, today).uppercase(Locale.ROOT)}"
-    }
-    return "NEXT · $name $relative"
 }
 
 fun nextRenewalLabel(next: LocalDate, today: LocalDate): String = Dates.formatDayMonth(next)
