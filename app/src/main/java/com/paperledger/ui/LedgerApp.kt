@@ -1,25 +1,31 @@
 package com.paperledger.ui
 
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.IntOffset
@@ -32,21 +38,22 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.paperledger.app.LedgerActions
-import com.paperledger.core.data.LedgerSettings
-import com.paperledger.di.AppContainer
 import com.paperledger.core.design.Ledger
 import com.paperledger.core.design.LocalHaptics
 import com.paperledger.core.design.LocalSnackbar
+import com.paperledger.core.design.LocalToday
 import com.paperledger.core.design.PaperMotion
-import com.paperledger.core.design.SnackbarHost
-import com.paperledger.core.model.LedgerSnapshot
+import com.paperledger.core.designsystem.components.BottomBar
+import com.paperledger.core.designsystem.components.BottomBarItem
+import com.paperledger.core.designsystem.components.SnackbarHost
+import com.paperledger.core.designsystem.icons.LedgerIcons
 import com.paperledger.core.reminders.Notifications
+import com.paperledger.di.AppContainer
+import com.paperledger.ui.activity.ActivityScreen
 import com.paperledger.ui.autopay.AutopayScreen
-import com.paperledger.ui.receipt.ReceiptScreen
-import com.paperledger.ui.screens.ActivityScreen
-import com.paperledger.ui.screens.HomeScreen
+import com.paperledger.ui.home.HomeScreen
 import com.paperledger.ui.month.MonthScreen
+import com.paperledger.ui.receipt.ReceiptScreen
 import com.paperledger.ui.settings.BudgetsScreen
 import com.paperledger.ui.settings.CategoriesScreen
 import com.paperledger.ui.settings.RulesScreen
@@ -54,39 +61,29 @@ import com.paperledger.ui.settings.SettingsScreen
 import com.paperledger.ui.settings.TrashScreen
 import com.paperledger.ui.sheets.AddPaymentSheet
 import com.paperledger.ui.sheets.AutopaySheet
+import com.paperledger.ui.sheets.BudgetSheet
 import com.paperledger.ui.sheets.CategorySheet
 import com.paperledger.ui.sheets.DailyReminderSheet
 import com.paperledger.ui.sheets.ExportSheet
+import com.paperledger.ui.sheets.ImportCsvSheet
 import com.paperledger.ui.sheets.MarkPaidSheet
 import com.paperledger.ui.sheets.NoteSheet
+import com.paperledger.ui.sheets.RestoreSheet
 import com.paperledger.ui.sheets.RuleSheet
+import com.paperledger.ui.sheets.SavingsTargetSheet
+import com.paperledger.ui.year.YearScreen
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
-import androidx.compose.runtime.mutableStateOf
-import com.paperledger.ui.sheets.RestoreSheet
-import com.paperledger.core.date.Dates
-import com.paperledger.ui.year.YearScreen
-import com.paperledger.ui.sheets.BudgetSheet
-import androidx.compose.runtime.DisposableEffect
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import com.paperledger.core.design.LocalToday
-import java.time.LocalTime
-import java.time.ZoneId
-import kotlinx.coroutines.delay
-import com.paperledger.ui.sheets.SavingsTargetSheet
-import com.paperledger.ui.sheets.ImportCsvSheet
 
-// ------------------------------------------------------------------ navigation motion
-//
-// One grammar for the whole app:
-//  • Pushing a page slides the new page in across the full width while the page underneath
-//    recedes 28% to the left and dims toward the paper. The bottom bar never moves.
-//  • Popping is the exact reverse, and uses the same linear 320ms spec as predictive back so
-//    releasing a back gesture simply continues the finger's motion.
-//  • Tab switches are a fade-through: 90ms out, then 210ms in after a 90ms beat.
+private val TabItems = listOf(
+    BottomBarItem(Tab.HOME.label, LedgerIcons.Home),
+    BottomBarItem(Tab.ACTIVITY.label, LedgerIcons.Activity),
+    BottomBarItem(Tab.AUTOPAY.label, LedgerIcons.Repeat),
+    BottomBarItem(Tab.SETTINGS.label, LedgerIcons.Settings),
+)
+
+private val TabBarHeight = 66.dp
 
 private fun isTab(entry: NavBackStackEntry): Boolean = entry.destination.route in Routes.TAB_ROUTES
 
@@ -99,12 +96,7 @@ private val tabInSpec: FiniteAnimationSpec<Float> get() =
     tween(PaperMotion.TAB_IN_MS, delayMillis = PaperMotion.TAB_IN_DELAY_MS, easing = LinearEasing)
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.enterMotion(): EnterTransition =
-    if (isTab(targetState)) {
-        // Tab switch, or jumping to a tab from a pushed page: fade through paper.
-        fadeIn(tabInSpec)
-    } else {
-        slideInHorizontally(arriveSpec) { it }
-    }
+    if (isTab(targetState)) fadeIn(tabInSpec) else slideInHorizontally(arriveSpec) { it }
 
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.exitMotion(): ExitTransition = when {
     isTab(targetState) -> fadeOut(tabOutSpec)
@@ -123,12 +115,10 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.popExitMotion(): E
     else -> slideOutHorizontally(seekSpec) { it }
 }
 
-/** The page underneath a push: recedes 28% toward the left and dims into the paper. */
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.underPageOut(): ExitTransition =
     slideOutHorizontally(arriveSpec) { -(it * PaperMotion.UNDER_PARALLAX).roundToInt() } +
         fadeOut(arriveFade, targetAlpha = PaperMotion.UNDER_ALPHA)
 
-/** Mirror of [underPageOut] for a pop: the page returns from the left and brightens to full. */
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.underPageIn(): EnterTransition =
     slideInHorizontally(seekSpec) { -(it * PaperMotion.UNDER_PARALLAX).roundToInt() } +
         fadeIn(seekFade, initialAlpha = PaperMotion.UNDER_ALPHA)
@@ -139,49 +129,27 @@ fun LedgerApp(
     pendingOpen: OpenRequest?,
     onOpenConsumed: () -> Unit,
 ) {
-    val vm = container.actions
-    val snapshotState by container.store.snapshot.collectAsStateWithLifecycle()
-    val settings by container.store.settings.collectAsStateWithLifecycle()
+    val snapshot by container.store.snapshot.collectAsStateWithLifecycle()
+    val today by container.clock.today.collectAsStateWithLifecycle()
     val navController = rememberNavController()
     val sheets = remember { SheetController() }
     val tabReselect = remember { TabReselect() }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-
     val navigator = rememberAppNavigator(navController, tabReselect)
     LaunchedEffect(currentRoute) { navigator.syncActiveTab(currentRoute) }
-    val onTab: (Tab) -> Unit = navigator::openTab
 
-    val openAdd: () -> Unit = { sheets.openAddPayment() }
-
-    // The bar is lit for the tab the pushed page came from; on tab roots it follows the route.
-    val barActive = Routes.tabFor(currentRoute) ?: navigator.activeTab
-
-    val today by container.clock.today.collectAsStateWithLifecycle()
-
-    // Notification taps: open Add payment or jump to Autopay (and the due plan's sheet).
-    // Waits for the first snapshot: NavHost only exists once there is data to show, and
-    // navigating before its graph is set would throw on a cold start from a notification.
-    val ready = snapshotState != null
+    val ready = snapshot != null
     LaunchedEffect(pendingOpen, ready) {
         val request = pendingOpen ?: return@LaunchedEffect
         if (!ready) return@LaunchedEffect
         when (request.open) {
             Notifications.OPEN_ADD -> sheets.openAddPayment()
-            Notifications.OPEN_MONTH -> {
-                // Launcher shortcut: this month's report.
-                if (currentRoute != Routes.MONTH) {
-                    navController.navigate(Routes.month(today.year, today.monthValue))
-                }
+            Notifications.OPEN_MONTH -> if (currentRoute != Routes.MONTH) {
+                navController.navigate(Routes.month(today.year, today.monthValue))
             }
             Notifications.OPEN_AUTOPAY -> {
-                if (currentRoute != Routes.AUTOPAY) {
-                    navController.navigate(Routes.AUTOPAY) {
-                        popUpTo(Routes.HOME) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                }
+                navigator.openTab(Tab.AUTOPAY)
                 val id = request.autopayId
                 if (id != null) {
                     val snap = withTimeoutOrNull(1500) {
@@ -195,7 +163,16 @@ fun LedgerApp(
         onOpenConsumed()
     }
 
+    val showBar = currentRoute == null || currentRoute in Routes.TAB_ROUTES
+    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val barPadding = TabBarHeight + navBottom
+    val snackbarBottom by animateDpAsState(
+        targetValue = if (showBar) barPadding + 12.dp else navBottom + 16.dp,
+        animationSpec = tween(PaperMotion.SNACKBAR_MS),
+        label = "snackbarBottom",
+    )
     val haptics = rememberPlatformHaptics(container.haptics)
+
     CompositionLocalProvider(
         LocalToday provides today,
         LocalHaptics provides haptics,
@@ -203,156 +180,94 @@ fun LedgerApp(
         LocalSnackbar provides container.snackbar,
         LocalTabReselect provides tabReselect,
         LocalNavigator provides navigator,
+        LocalTabBarPadding provides barPadding,
     ) {
-        Box(Modifier.fillMaxSize().background(Ledger.Bg)) {
-            val snapshot = snapshotState
-            if (snapshot != null) {
-                NavHost(
-                    navController = navController,
-                    startDestination = Routes.HOME,
-                    modifier = Modifier.fillMaxSize(),
-                    enterTransition = { enterMotion() },
-                    exitTransition = { exitMotion() },
-                    popEnterTransition = { popEnterMotion() },
-                    popExitTransition = { popExitMotion() },
-                    // NavHost plays these during a predictive-back gesture instead of pop* above.
-                    // They are deliberately identical to popEnter/popExit so releasing the finger
-                    // continues the same motion with no jump.
-                    predictivePopEnterTransition = { _ -> popEnterMotion() },
-                    predictivePopExitTransition = { _ -> popExitMotion() },
-                ) {
-                    composable(Routes.HOME) {
-                        HomeScreen(
-                            snapshot = snapshot,
-                            onTab = onTab,
-                            onAdd = openAdd,
-                            onOpenMonth = { y, m -> navController.navigate(Routes.month(y, m)) },
-                            onOpenReceipt = { id -> navController.navigate(Routes.receipt(id)) },
-                            onEditAutopay = { id -> sheets.openEditAutopay(id) },
-                            onMarkPaid = { id -> sheets.openMarkPaid(id) },
-                            onRepeat = { id -> sheets.openRepeatPayment(id) },
-                            onOpenBudget = { id -> sheets.openBudget(id) },
-                            settings = settings,
-                        )
-                    }
-                    composable(Routes.ACTIVITY) {
-                        ActivityScreen(
-                            snapshot = snapshot,
-                            onTab = onTab,
-                            onAdd = openAdd,
-                            onOpenReceipt = { id -> navController.navigate(Routes.receipt(id)) },
-                            focusCategoryId = navigator.pendingActivityFocus?.categoryId,
-                            focusMonthInt = navigator.pendingActivityFocus?.monthIndex,
-                            focusDayEpoch = navigator.pendingActivityFocus?.dayEpoch,
-                            onFocusConsumed = navigator::consumeActivityFocus,
-                        )
-                    }
-                    composable(Routes.AUTOPAY) {
-                        AutopayScreen()
-                    }
-                    composable(Routes.SETTINGS) {
-                        SettingsScreen()
-                    }
-
-                    composable(
-                        route = Routes.MONTH,
-                        arguments = listOf(
-                            navArgument("year") { type = NavType.IntType },
-                            navArgument("month") { type = NavType.IntType },
-                        ),
-                    ) { entry ->
-                        val year = entry.arguments?.getInt("year") ?: 2026
-                        val month = entry.arguments?.getInt("month") ?: 1
-                        MonthScreen(
-                            year = year,
-                            month = month,
-                        )
-                    }
-                    composable(
-                        route = Routes.RECEIPT,
-                        arguments = listOf(navArgument("id") { type = NavType.StringType }),
-                    ) { entry ->
-                        val id = entry.arguments?.getString("id").orEmpty()
-                        ReceiptScreen(txnId = id)
-                    }
-                    composable(route = Routes.CATEGORIES) {
-                        CategoriesScreen()
-                    }
-                    composable(route = Routes.RULES) {
-                        RulesScreen()
-                    }
-                    composable(route = Routes.BUDGETS) {
-                        BudgetsScreen()
-                    }
-                    composable(
-                        route = Routes.YEAR,
-                        arguments = listOf(navArgument("year") { type = NavType.IntType }),
-                    ) { entry ->
-                        val year = entry.arguments?.getInt("year") ?: 2026
-                        YearScreen(
-                            year = year,
-                        )
-                    }
-                    composable(route = Routes.TRASH) {
-                        TrashScreen()
-                    }
+        Box(Modifier.fillMaxSize().background(Ledger.Linen)) {
+            if (!ready) return@Box
+            NavHost(
+                navController = navController,
+                startDestination = Routes.HOME,
+                modifier = Modifier.fillMaxSize(),
+                enterTransition = { enterMotion() },
+                exitTransition = { exitMotion() },
+                popEnterTransition = { popEnterMotion() },
+                popExitTransition = { popExitMotion() },
+                predictivePopEnterTransition = { _ -> popEnterMotion() },
+                predictivePopExitTransition = { _ -> popExitMotion() },
+            ) {
+                composable(Routes.HOME) { HomeScreen() }
+                composable(Routes.ACTIVITY) { ActivityScreen() }
+                composable(Routes.AUTOPAY) { AutopayScreen() }
+                composable(Routes.SETTINGS) { SettingsScreen() }
+                composable(
+                    route = Routes.MONTH,
+                    arguments = listOf(
+                        navArgument("year") { type = NavType.IntType },
+                        navArgument("month") { type = NavType.IntType },
+                    ),
+                ) { entry ->
+                    val args = entry.arguments
+                    MonthScreen(
+                        year = args?.getInt("year") ?: today.year,
+                        month = args?.getInt("month") ?: today.monthValue,
+                    )
                 }
+                composable(
+                    route = Routes.YEAR,
+                    arguments = listOf(navArgument("year") { type = NavType.IntType }),
+                ) { entry -> YearScreen(year = entry.arguments?.getInt("year") ?: today.year) }
+                composable(
+                    route = Routes.RECEIPT,
+                    arguments = listOf(navArgument("id") { type = NavType.StringType }),
+                ) { entry -> ReceiptScreen(txnId = entry.arguments?.getString("id").orEmpty()) }
+                composable(Routes.BUDGETS) { BudgetsScreen() }
+                composable(Routes.CATEGORIES) { CategoriesScreen() }
+                composable(Routes.RULES) { RulesScreen() }
+                composable(Routes.TRASH) { TrashScreen() }
+            }
 
-                // The tab bar is persistent: it stays anchored while pushed pages slide over the
-                // content (the lit tab stays on the section the page came from).
+            AnimatedVisibility(
+                visible = showBar,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                enter = slideInVertically(tween(PaperMotion.TAB_IN_MS)) { it } + fadeIn(tween(PaperMotion.TAB_IN_MS)),
+                exit = slideOutVertically(tween(PaperMotion.TAB_IN_MS)) { it } + fadeOut(tween(PaperMotion.TAB_OUT_MS)),
+            ) {
                 BottomBar(
-                    active = barActive,
-                    onTab = onTab,
-                    onAdd = openAdd,
-                    modifier = Modifier.align(Alignment.BottomCenter),
-                )
-
-                // Snackbar floats above the tab bar, under any open sheet (dialogs live in their own window).
-                SnackbarHost(container.snackbar, Modifier.align(Alignment.BottomCenter), bottomPadding = 96.dp)
-
-                SheetHost(
-                    vm = vm,
-                    snapshot = snapshot,
-                    settings = settings,
-                    sheets = sheets,
+                    items = TabItems,
+                    selectedIndex = navigator.activeTab.ordinal,
+                    onSelect = { navigator.openTab(Tab.entries[it]) },
+                    onAdd = { sheets.openAddPayment() },
                 )
             }
+
+            SnackbarHost(container.snackbar, Modifier.align(Alignment.BottomCenter), bottomPadding = snackbarBottom)
+
+            SheetHost(sheets)
         }
     }
 }
 
 @Composable
-private fun SheetHost(
-    vm: LedgerActions,
-    snapshot: LedgerSnapshot,
-    settings: LedgerSettings,
-    sheets: SheetController,
-) {
+private fun SheetHost(sheets: SheetController) {
     val sheet = sheets.current ?: return
-    // Programmatic close (after Save, Done, Delete…) asks the sheet to slide away;
-    // the sheet reports back once its exit motion has finished so it is cleared right then.
     val token = sheets.openCount
     val close: () -> Unit = { sheets.closeAnimated() }
     val dismissed: () -> Unit = { sheets.onSheetDismissed(sheet, token) }
     val signal = sheets.closeSignal
-    // A new sheet is fresh state: close signals from the previous sheet must never leak into it.
-    androidx.compose.runtime.key(sheet, token) {
+    key(sheet, token) {
         when (sheet) {
-            is Sheet.AddPayment -> AddPaymentSheet(vm, snapshot, sheet.editId, sheet.repeatFrom, onClose = close, closeSignal = signal, onDismissed = dismissed)
-            is Sheet.AddAutopay -> AutopaySheet(
-                sheet.editId, sheet.initialType,
-                onClose = close, closeSignal = signal, onDismissed = dismissed,
-            )
-            is Sheet.MarkPaid -> MarkPaidSheet(sheet.autopayId, onClose = close, closeSignal = signal, onDismissed = dismissed)
-            is Sheet.EditNote -> NoteSheet(sheet.txnId, onClose = close, closeSignal = signal, onDismissed = dismissed)
-            is Sheet.CategoryEditor -> CategorySheet(sheet.categoryId, sheet.type, onClose = close, closeSignal = signal, onDismissed = dismissed)
-            is Sheet.RuleEditor -> RuleSheet(sheet.merchantKey, onClose = close, closeSignal = signal, onDismissed = dismissed)
-            is Sheet.DailyReminder -> DailyReminderSheet(onClose = close, closeSignal = signal, onDismissed = dismissed)
-            is Sheet.Export -> ExportSheet(onClose = close, closeSignal = signal, onDismissed = dismissed)
-            is Sheet.Restore -> RestoreSheet(onClose = close, closeSignal = signal, onDismissed = dismissed)
-            is Sheet.Budget -> BudgetSheet(sheet.categoryId, onClose = close, closeSignal = signal, onDismissed = dismissed)
-            is Sheet.SavingsTarget -> SavingsTargetSheet(onClose = close, closeSignal = signal, onDismissed = dismissed)
-            is Sheet.ImportCsv -> ImportCsvSheet(onClose = close, closeSignal = signal, onDismissed = dismissed)
+            is Sheet.AddPayment -> AddPaymentSheet(sheet.editId, sheet.repeatFrom, sheet.initialType, close, signal, dismissed)
+            is Sheet.AddAutopay -> AutopaySheet(sheet.editId, sheet.initialType, close, signal, dismissed)
+            is Sheet.MarkPaid -> MarkPaidSheet(sheet.autopayId, close, signal, dismissed)
+            is Sheet.EditNote -> NoteSheet(sheet.txnId, close, signal, dismissed)
+            is Sheet.CategoryEditor -> CategorySheet(sheet.categoryId, sheet.type, close, signal, dismissed)
+            is Sheet.RuleEditor -> RuleSheet(sheet.merchantKey, close, signal, dismissed)
+            is Sheet.DailyReminder -> DailyReminderSheet(close, signal, dismissed)
+            is Sheet.Export -> ExportSheet(close, signal, dismissed)
+            is Sheet.Restore -> RestoreSheet(close, signal, dismissed)
+            is Sheet.Budget -> BudgetSheet(sheet.categoryId, close, signal, dismissed)
+            is Sheet.SavingsTarget -> SavingsTargetSheet(close, signal, dismissed)
+            is Sheet.ImportCsv -> ImportCsvSheet(close, signal, dismissed)
         }
     }
 }
