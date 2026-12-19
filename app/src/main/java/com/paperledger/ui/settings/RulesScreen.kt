@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -21,6 +20,7 @@ import com.paperledger.core.design.Ledger
 import com.paperledger.core.design.Type
 import com.paperledger.core.designsystem.components.EmptyState
 import com.paperledger.core.designsystem.components.ListCard
+import com.paperledger.core.designsystem.components.ListDivider
 import com.paperledger.core.designsystem.components.ListRow
 import com.paperledger.core.designsystem.components.PushedBottomSpacer
 import com.paperledger.core.designsystem.components.PushedTopBar
@@ -86,22 +86,21 @@ private fun RulesContent(state: RulesUiState) {
                         modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),
                     )
                 }
-                items(
-                    items = state.rules,
-                    key = { it.merchantKey },
-                ) { rule ->
-                    ListCard(
-                        modifier = Modifier.padding(bottom = 8.dp),
-                    ) {
-                        ListRow(
-                            title = rule.name,
-                            meta = rule.subtitle,
-                            trailing = { SettingChevron() },
-                            onClick = {
-                                sheets.open(Sheet.RuleEditor(merchantKey = rule.merchantKey))
-                            },
-                        )
+                item(key = "rules") {
+                    ListCard {
+                        state.rules.forEachIndexed { index, rule ->
+                            if (index > 0) ListDivider(inset = 16.dp)
+                            ListRow(
+                                title = rule.name,
+                                meta = rule.subtitle,
+                                trailing = { SettingChevron() },
+                                onClick = {
+                                    sheets.open(Sheet.RuleEditor(merchantKey = rule.merchantKey))
+                                },
+                            )
+                        }
                     }
+                    Spacer(Modifier.height(8.dp))
                 }
                 item(key = "add") {
                     Spacer(Modifier.height(4.dp))
