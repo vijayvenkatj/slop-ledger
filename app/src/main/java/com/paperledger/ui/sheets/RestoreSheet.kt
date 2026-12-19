@@ -1,5 +1,8 @@
 package com.paperledger.ui.sheets
 
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -7,51 +10,84 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.ViewModel
+import com.paperledger.app.LedgerActions
 import com.paperledger.core.data.BackupCheck
+import com.paperledger.core.data.BackupPlanSettings
 import com.paperledger.core.data.Exporter
-import com.paperledger.core.design.Hairline
-import com.paperledger.core.design.InkButton
-import com.paperledger.core.design.InkRule
-import com.paperledger.core.design.KeyValueRow
-import com.paperledger.core.design.Label
 import com.paperledger.core.design.Ledger
-import com.paperledger.core.design.LedgerSheet
 import com.paperledger.core.design.LocalHaptics
 import com.paperledger.core.design.Type
-import com.paperledger.app.LedgerActions
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import com.paperledger.core.designsystem.components.Callout
+import com.paperledger.core.designsystem.components.CalloutTone
+import com.paperledger.core.designsystem.components.ConfirmDialog
+import com.paperledger.core.designsystem.components.DetailRow
+import com.paperledger.core.designsystem.components.LedgerSheet
+import com.paperledger.core.designsystem.components.ListCard
+import com.paperledger.core.designsystem.components.ListDivider
+import com.paperledger.core.designsystem.components.MetaField
+import com.paperledger.core.designsystem.components.PrimaryButton
+import com.paperledger.core.designsystem.icons.LedgerMark
+import com.paperledger.core.designsystem.icons.LedgerMarks
+import com.paperledger.core.model.LedgerSnapshot
+import com.paperledger.core.money.Money
+import com.paperledger.ui.ledgerViewModel
 import java.time.OffsetDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import com.paperledger.core.data.BackupPlanSettings
-import com.paperledger.core.money.Money
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-/**
- * Restore from a JSON backup: pick a file, verify format + checksum, show exactly what is inside,
- * and only then replace the ledger. Errors are explained inline in the sheet.
- */
+private class RestoreSheetViewModel(
+    private val actions: LedgerActions,
+) : ViewModel() {
+    fun restoreBackup(
+        backup: LedgerSnapshot,
+        plan: BackupPlanSettings?,
+        onResult: (Boolean) -> Unit,
+    ) = actions.restoreBackup(backup, plan, onResult)
+}
+
 @Composable
 fun RestoreSheet(
-    vm: LedgerActions,
     onClose: () -> Unit,
     closeSignal: Int = 0,
     onDismissed: () -> Unit = onClose,
+) {
+    val viewModel = ledgerViewModel { RestoreSheetViewModel(it.actions) }
+    RestoreContent(
+        viewModel = viewModel,
+        onClose = onClose,
+        closeSignal = closeSignal,
+        onDismissed = onDismissed,
+    )
+}
+
+@Composable
+private fun RestoreContent(
+    viewModel: RestoreSheetViewModel,
+    onClose: () -> Unit,
+    closeSignal: Int,
+    onDismissed: () -> Unit,
 ) {
     val context = LocalContext.current
     val haptics = LocalHaptics.current
@@ -61,34 +97,18 @@ fun RestoreSheet(
     var fileName by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
     var writing by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    var showConfirm by remember { mutableStateOf(false) }
+    var restored by remember { mutableStateOf(false) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             loading = true
             check = null
+            failed = false
             scope.launch {
-                fileName = withContext(Dispatchers.IO) {
-                    runCatching {
-                        context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-                            if (c.moveToFirst()) c.getString(0) else null
-                        }
-                    }.getOrNull()
-                } ?: uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':')
-                val text = withContext(Dispatchers.IO) {
-                    runCatching {
-                        context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { reader ->
-                            val sb = StringBuilder()
-                            val buffer = CharArray(8192)
-                            while (true) {
-                                val n = reader.read(buffer)
-                                if (n < 0) break
-                                sb.append(buffer, 0, n)
-                                if (sb.length > MAX_BACKUP_CHARS) return@use null
-                            }
-                            sb.toString()
-                        }
-                    }.getOrNull()
-                }
+                fileName = readBackupDisplayName(context, uri)
+                val text = readBackupTextCapped(context, uri, MAX_BACKUP_CHARS)
                 check = when {
                     text == null -> BackupCheck.Invalid("That file couldn't be read, or it is too large to be a Paper Ledger backup.")
                     else -> Exporter.parseBackup(text)
@@ -99,133 +119,196 @@ fun RestoreSheet(
         }
     }
 
-    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(restored) {
+        if (restored) {
+            delay(900)
+            onClose()
+        }
+    }
 
-    LedgerSheet(onDismissRequest = onDismissed, closeSignal = closeSignal) {
-        // Scrollable: a valid preview on a short screen (or large font) must still reach the buttons.
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-        Label("Restore backup", Modifier.padding(top = 2.dp))
-        Spacer(Modifier.height(6.dp))
-        Text("Bring your ledger back.", style = Type.serifTitleSheet)
-        Text(
-            text = "Choose a Paper Ledger JSON backup (automatic backups are saved as paper-ledger-autobackup.json). Restoring replaces everything in the ledger right now — payments, autopays, labels, rules and budgets.",
-            style = Type.zeroLine.copy(textAlign = TextAlign.Start),
-            modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),
-        )
+    val valid = check as? BackupCheck.Valid
 
-        when (val result = check) {
-            null -> {
-                Hairline()
-                Text(
-                    text = if (loading) "Reading the file…" else "No backup chosen yet.",
-                    style = Type.caption,
-                    modifier = Modifier.padding(vertical = 14.dp),
-                )
-            }
-            is BackupCheck.Invalid -> {
-                Hairline()
-                Text(
-                    text = result.reason,
-                    style = Type.caption.copy(color = Ledger.Accent, fontSize = 13.sp, lineHeight = 19.sp),
-                    modifier = Modifier.padding(vertical = 12.dp),
-                )
-            }
-            is BackupCheck.Valid -> {
-                InkRule()
-                KeyValueRow(key = "Payments") {
-                    Text("${result.snapshot.transactions.size}", style = Type.kvValue)
-                }
-                KeyValueRow(key = "Autopays") {
-                    Text("${result.snapshot.autopays.size}", style = Type.kvValue)
-                }
-                KeyValueRow(key = "Labels") {
-                    Text("${result.snapshot.categories.size}", style = Type.kvValue)
-                }
-                KeyValueRow(key = "Merchant rules") {
-                    Text("${result.snapshot.rules.size}", style = Type.kvValue)
-                }
-                val plan = result.plan
-                if (plan != null) {
-                    KeyValueRow(key = "Budgets") {
-                        Text(budgetsSummary(plan), style = Type.kvValue)
-                    }
-                    if (plan.monthlySavingsTargetPaise > 0L) {
-                        KeyValueRow(key = "Savings target") {
-                            Text("${Money.formatRupees(plan.monthlySavingsTargetPaise)} a month", style = Type.kvValue)
-                        }
+    if (showConfirm && valid != null) {
+        ConfirmDialog(
+            kicker = "Restore backup",
+            title = "Restore this backup?",
+            body = "This replaces everything in the ledger right now — payments, autopays, labels, rules and budgets. It can't be undone.",
+            confirmLabel = "Restore ledger",
+            destructive = false,
+            onConfirm = {
+                showConfirm = false
+                writing = true
+                failed = false
+                viewModel.restoreBackup(valid.snapshot, valid.plan) { ok ->
+                    if (ok) {
+                        restored = true
+                    } else {
+                        writing = false
+                        failed = true
+                        haptics.reject()
                     }
                 }
-                KeyValueRow(key = "Saved on", showDivider = false) {
-                    Text(formatBackupDate(result.exportedAt), style = Type.kvValue)
-                }
-            }
-        }
-
-        if (fileName != null) {
-            Text(
-                text = "File · $fileName",
-                style = Type.caption.copy(fontSize = 11.5.sp),
-                modifier = Modifier.padding(top = 10.dp),
-            )
-        }
-
-        InkButton(
-            text = if (check is BackupCheck.Valid) "Choose a different file" else "Choose backup file",
-            enabled = !loading && !writing,
-            height = 52.dp,
-            haptic = { select() },
-            modifier = Modifier.padding(top = 16.dp),
-            onClick = {
-                haptics.select()
-                picker.launch(arrayOf("application/json", "application/octet-stream", "text/plain"))
             },
+            onDismiss = { showConfirm = false },
         )
+    }
 
-        val valid = check as? BackupCheck.Valid
-        if (valid != null) {
-            InkButton(
-                text = if (writing) "Restoring…" else "Replace ledger",
-                enabled = !writing,
-                height = 52.dp,
-                modifier = Modifier.padding(top = 10.dp),
-                onClick = {
-                    if (writing) return@InkButton
-                    writing = true
-                    failed = false
-                    vm.restoreBackup(valid.snapshot, valid.plan) { ok ->
-                        if (ok) {
-                            onClose()
-                        } else {
-                            writing = false
-                            failed = true
-                            haptics.reject()
-                        }
-                    }
-                },
-            )
-            if (failed) {
-                Text(
-                    text = "Couldn't restore the backup. Nothing was changed — your ledger is safe.",
-                    style = Type.caption.copy(color = Ledger.Accent, fontSize = 13.sp, lineHeight = 19.sp),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+    val openPicker: () -> Unit = {
+        picker.launch(arrayOf("application/json", "application/octet-stream", "text/plain"))
+    }
+
+    LedgerSheet(
+        title = "Restore a backup",
+        onDismissRequest = onDismissed,
+        closeSignal = closeSignal,
+        footer = {
+            if (!restored) {
+                PrimaryButton(
+                    text = if (writing) "Restoring…" else "Restore ledger",
+                    enabled = valid != null && !writing,
+                    onClick = {
+                        if (valid != null && !writing) showConfirm = true
+                    },
                 )
+            }
+        },
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+        ) {
+            if (restored) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 18.dp, bottom = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    LedgerMark(
+                        mark = LedgerMarks.Saved,
+                        modifier = Modifier.size(width = 96.dp, height = 72.dp),
+                    )
+                    Spacer(Modifier.height(14.dp))
+                    Text(
+                        text = "Ledger restored.",
+                        style = Type.sectionTitle.copy(fontSize = 20.sp, lineHeight = 26.sp),
+                        color = Ledger.Ink,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "Your backup is back.",
+                        style = Type.body,
+                        color = Ledger.Muted,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             } else {
                 Text(
-                    text = "This replaces the current ledger and can't be undone.",
-                    style = Type.caption,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp),
+                    text = "Choose a Paper Ledger JSON backup (automatic backups are saved as paper-ledger-autobackup.json). Restoring replaces everything in the ledger right now — payments, autopays, labels, rules and budgets.",
+                    style = Type.meta,
+                    color = Ledger.Muted,
+                    modifier = Modifier.padding(top = 6.dp, bottom = 12.dp),
                 )
+                MetaField(
+                    label = "Backup file",
+                    value = fileName.orEmpty(),
+                    placeholder = if (loading) "Reading the file…" else "Choose a file",
+                    onClick = {
+                        if (!loading && !writing) openPicker()
+                    },
+                )
+                Spacer(Modifier.height(12.dp))
+                when (val result = check) {
+                    null -> {
+                        Text(
+                            text = if (loading) "Reading the file…" else "No backup chosen yet.",
+                            style = Type.meta,
+                            color = Ledger.Muted,
+                            modifier = Modifier.padding(vertical = 8.dp),
+                        )
+                    }
+                    is BackupCheck.Invalid -> {
+                        Callout(
+                            text = result.reason,
+                            tone = CalloutTone.Attention,
+                        )
+                    }
+                    is BackupCheck.Valid -> {
+                        ListCard {
+                            val details = buildList {
+                                add("Payments" to "${result.snapshot.transactions.size}")
+                                add("Autopays" to "${result.snapshot.autopays.size}")
+                                add("Labels" to "${result.snapshot.categories.size}")
+                                add("Merchant rules" to "${result.snapshot.rules.size}")
+                                val plan = result.plan
+                                if (plan != null) {
+                                    add("Budgets" to budgetsSummary(plan))
+                                    if (plan.monthlySavingsTargetPaise > 0L) {
+                                        add(
+                                            "Savings target" to
+                                                "${Money.formatRupees(plan.monthlySavingsTargetPaise)} a month",
+                                        )
+                                    }
+                                }
+                                add("Saved on" to formatBackupDate(result.exportedAt))
+                            }
+                            details.forEachIndexed { index, (key, value) ->
+                                DetailRow(key = key, value = value)
+                                if (index != details.lastIndex) ListDivider(inset = 16.dp, endInset = 16.dp)
+                            }
+                        }
+                    }
+                }
+                if (failed) {
+                    Text(
+                        text = "Couldn't restore the backup. Nothing was changed — your ledger is safe.",
+                        style = Type.meta,
+                        color = Ledger.ClayInk,
+                        modifier = Modifier.padding(top = 10.dp),
+                    )
+                } else if (valid != null) {
+                    Text(
+                        text = "This replaces what's in the ledger now and can't be undone.",
+                        style = Type.meta,
+                        color = Ledger.Muted,
+                        modifier = Modifier.padding(top = 10.dp),
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
             }
-        } else {
-            Spacer(Modifier.height(8.dp))
-        }
         }
     }
 }
 
 private const val MAX_BACKUP_CHARS = 4_000_000
+
+private suspend fun readBackupDisplayName(context: Context, uri: Uri): String? =
+    withContext(Dispatchers.IO) {
+        runCatching {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+        }.getOrNull()
+    } ?: uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':')
+
+private suspend fun readBackupTextCapped(context: Context, uri: Uri, maxChars: Int): String? =
+    withContext(Dispatchers.IO) {
+        runCatching {
+            context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { reader ->
+                val sb = StringBuilder()
+                val buffer = CharArray(8192)
+                while (true) {
+                    val count = reader.read(buffer)
+                    if (count < 0) break
+                    sb.append(buffer, 0, count)
+                    if (sb.length > maxChars) return@use null
+                }
+                sb.toString()
+            }
+        }.getOrNull()
+    }
 
 private fun budgetsSummary(plan: BackupPlanSettings): String {
     val parts = buildList {
@@ -237,8 +320,11 @@ private fun budgetsSummary(plan: BackupPlanSettings): String {
 }
 
 private fun formatBackupDate(iso: String?): String = try {
-    if (iso == null) "Unknown date"
-    else OffsetDateTime.parse(iso).format(DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a", Locale.ENGLISH))
+    if (iso == null) {
+        "Unknown date"
+    } else {
+        OffsetDateTime.parse(iso).format(DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a", Locale.ENGLISH))
+    }
 } catch (_: Exception) {
     iso?.take(10) ?: "Unknown date"
 }

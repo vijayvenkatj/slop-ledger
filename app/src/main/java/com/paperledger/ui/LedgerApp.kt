@@ -44,12 +44,14 @@ import com.paperledger.core.model.LedgerSnapshot
 import com.paperledger.core.reminders.Notifications
 import com.paperledger.ui.screens.ActivityScreen
 import com.paperledger.ui.screens.AutopayScreen
-import com.paperledger.ui.screens.CategoriesScreen
 import com.paperledger.ui.screens.HomeScreen
 import com.paperledger.ui.screens.MonthScreen
 import com.paperledger.ui.screens.ReceiptScreen
-import com.paperledger.ui.screens.RulesScreen
-import com.paperledger.ui.screens.SettingsScreen
+import com.paperledger.ui.settings.BudgetsScreen
+import com.paperledger.ui.settings.CategoriesScreen
+import com.paperledger.ui.settings.RulesScreen
+import com.paperledger.ui.settings.SettingsScreen
+import com.paperledger.ui.settings.TrashScreen
 import com.paperledger.ui.sheets.AddPaymentSheet
 import com.paperledger.ui.sheets.AutopaySheet
 import com.paperledger.ui.sheets.CategorySheet
@@ -64,8 +66,6 @@ import kotlin.math.roundToInt
 import androidx.compose.runtime.mutableStateOf
 import com.paperledger.ui.sheets.RestoreSheet
 import com.paperledger.core.date.Dates
-import com.paperledger.ui.screens.TrashScreen
-import com.paperledger.ui.screens.BudgetsScreen
 import com.paperledger.ui.screens.YearScreen
 import com.paperledger.ui.sheets.BudgetSheet
 import androidx.compose.runtime.DisposableEffect
@@ -142,8 +142,6 @@ fun LedgerApp(
     val vm = container.actions
     val snapshotState by container.store.snapshot.collectAsStateWithLifecycle()
     val settings by container.store.settings.collectAsStateWithLifecycle()
-    val deletedTxns by container.store.deletedTxns.collectAsStateWithLifecycle()
-    val deletedAutopays by container.store.deletedAutopays.collectAsStateWithLifecycle()
     val navController = rememberNavController()
     val sheets = remember { SheetController() }
     val tabReselect = remember { TabReselect() }
@@ -263,18 +261,7 @@ fun LedgerApp(
                         )
                     }
                     composable(Routes.SETTINGS) {
-                        SettingsScreen(
-                            vm = vm,
-                            snapshot = snapshot,
-                            settings = settings,
-                            onTab = onTab,
-                            onAdd = openAdd,
-                            onOpenCategories = { navController.navigate(Routes.CATEGORIES) },
-                            onOpenRules = { navController.navigate(Routes.RULES) },
-                            onOpenTrash = { navController.navigate(Routes.TRASH) },
-                            onOpenBudgets = { navController.navigate(Routes.BUDGETS) },
-                            deletedCount = deletedTxns.size + deletedAutopays.size,
-                        )
+                        SettingsScreen()
                     }
 
                     composable(
@@ -327,24 +314,13 @@ fun LedgerApp(
                         )
                     }
                     composable(route = Routes.CATEGORIES) {
-                        CategoriesScreen(
-                            snapshot = snapshot,
-                            onBack = { navController.popBackStack() },
-                        )
+                        CategoriesScreen()
                     }
                     composable(route = Routes.RULES) {
-                        RulesScreen(
-                            snapshot = snapshot,
-                            onBack = { navController.popBackStack() },
-                        )
+                        RulesScreen()
                     }
                     composable(route = Routes.BUDGETS) {
-                        BudgetsScreen(
-                            snapshot = snapshot,
-                            settings = settings,
-                            onBack = { navController.popBackStack() },
-                            onOpenBudget = { id -> sheets.openBudget(id) },
-                        )
+                        BudgetsScreen()
                     }
                     composable(
                         route = Routes.YEAR,
@@ -365,16 +341,7 @@ fun LedgerApp(
                         )
                     }
                     composable(route = Routes.TRASH) {
-                        TrashScreen(
-                            snapshot = snapshot,
-                            deletedTxns = deletedTxns,
-                            deletedAutopays = deletedAutopays,
-                            onBack = { navController.popBackStack() },
-                            onRestoreTxn = { id -> vm.restoreDeletedTxn(id) },
-                            onRestoreAutopay = { id -> vm.restoreDeletedAutopay(id) },
-                            onClearTxns = { vm.purgeDeletedTxns() },
-                            onClearAutopays = { vm.purgeDeletedAutopays() },
-                        )
+                        TrashScreen()
                     }
                 }
 
@@ -426,14 +393,14 @@ private fun SheetHost(
             )
             is Sheet.MarkPaid -> MarkPaidSheet(vm, snapshot, sheet.autopayId, onClose = close, closeSignal = signal, onDismissed = dismissed)
             is Sheet.EditNote -> NoteSheet(vm, snapshot, sheet.txnId, onClose = close, closeSignal = signal, onDismissed = dismissed)
-            is Sheet.CategoryEditor -> CategorySheet(vm, snapshot, sheet.categoryId, sheet.type, onClose = close, closeSignal = signal, onDismissed = dismissed)
-            is Sheet.RuleEditor -> RuleSheet(vm, snapshot, sheet.merchantKey, onClose = close, closeSignal = signal, onDismissed = dismissed)
-            is Sheet.DailyReminder -> DailyReminderSheet(vm, settings, onClose = close, closeSignal = signal, onDismissed = dismissed)
-            is Sheet.Export -> ExportSheet(snapshot, settings, onClose = close, closeSignal = signal, onDismissed = dismissed)
-            is Sheet.Restore -> RestoreSheet(vm, onClose = close, closeSignal = signal, onDismissed = dismissed)
+            is Sheet.CategoryEditor -> CategorySheet(sheet.categoryId, sheet.type, onClose = close, closeSignal = signal, onDismissed = dismissed)
+            is Sheet.RuleEditor -> RuleSheet(sheet.merchantKey, onClose = close, closeSignal = signal, onDismissed = dismissed)
+            is Sheet.DailyReminder -> DailyReminderSheet(onClose = close, closeSignal = signal, onDismissed = dismissed)
+            is Sheet.Export -> ExportSheet(onClose = close, closeSignal = signal, onDismissed = dismissed)
+            is Sheet.Restore -> RestoreSheet(onClose = close, closeSignal = signal, onDismissed = dismissed)
             is Sheet.Budget -> BudgetSheet(vm, snapshot, settings, sheet.categoryId, onClose = close, closeSignal = signal, onDismissed = dismissed)
             is Sheet.SavingsTarget -> SavingsTargetSheet(vm, settings, onClose = close, closeSignal = signal, onDismissed = dismissed)
-            is Sheet.ImportCsv -> ImportCsvSheet(vm, onClose = close, closeSignal = signal, onDismissed = dismissed)
+            is Sheet.ImportCsv -> ImportCsvSheet(onClose = close, closeSignal = signal, onDismissed = dismissed)
         }
     }
 }

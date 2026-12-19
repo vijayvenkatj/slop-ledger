@@ -1,5 +1,7 @@
 package com.paperledger.ui.sheets
 
+import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -18,40 +20,59 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.paperledger.app.LedgerActions
 import com.paperledger.core.data.CsvImport
 import com.paperledger.core.data.CsvImportPreview
-import com.paperledger.core.design.Hairline
-import com.paperledger.core.design.InkButton
-import com.paperledger.core.design.InkRule
-import com.paperledger.core.design.KeyValueRow
-import com.paperledger.core.design.Label
+import com.paperledger.core.data.CsvImportRow
+import com.paperledger.core.date.Dates
 import com.paperledger.core.design.Ledger
-import com.paperledger.core.design.LedgerSheet
 import com.paperledger.core.design.LocalHaptics
-import com.paperledger.core.design.QuietLink
 import com.paperledger.core.design.Type
+import com.paperledger.core.designsystem.components.Callout
+import com.paperledger.core.designsystem.components.CalloutTone
+import com.paperledger.core.designsystem.components.DetailRow
+import com.paperledger.core.designsystem.components.LedgerSheet
+import com.paperledger.core.designsystem.components.ListCard
+import com.paperledger.core.designsystem.components.ListDivider
+import com.paperledger.core.designsystem.components.MetaField
+import com.paperledger.core.designsystem.components.PrimaryButton
 import com.paperledger.core.money.Money
-import com.paperledger.app.LedgerActions
+import com.paperledger.ui.ledgerViewModel
+import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
-import com.paperledger.core.date.Dates
 
-/**
- * Import CSV: pick a Paper Ledger CSV export, check every row on the IO thread, preview what
- * would be added (count, dates, money in and out, skipped rows), and only then add the payments.
- * Nothing is ever removed; existing payments stay untouched. Errors are explained inline.
- */
+private class ImportCsvSheetViewModel(
+    private val actions: LedgerActions,
+) : ViewModel() {
+    fun importCsv(rows: List<CsvImportRow>, onResult: (Boolean) -> Unit) = actions.importCsv(rows, onResult)
+}
+
 @Composable
 fun ImportCsvSheet(
-    vm: LedgerActions,
     onClose: () -> Unit,
     closeSignal: Int = 0,
     onDismissed: () -> Unit = onClose,
+) {
+    val viewModel = ledgerViewModel { ImportCsvSheetViewModel(it.actions) }
+    ImportCsvContent(
+        viewModel = viewModel,
+        onClose = onClose,
+        closeSignal = closeSignal,
+        onDismissed = onDismissed,
+    )
+}
+
+@Composable
+private fun ImportCsvContent(
+    viewModel: ImportCsvSheetViewModel,
+    onClose: () -> Unit,
+    closeSignal: Int,
+    onDismissed: () -> Unit,
 ) {
     val context = LocalContext.current
     val haptics = LocalHaptics.current
@@ -69,41 +90,20 @@ fun ImportCsvSheet(
             preview = null
             failed = false
             scope.launch {
-                fileName = withContext(Dispatchers.IO) {
-                    runCatching {
-                        context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-                            if (c.moveToFirst()) c.getString(0) else null
-                        }
-                    }.getOrNull()
-                } ?: uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':')
-                val text = withContext(Dispatchers.IO) {
-                    runCatching {
-                        context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { reader ->
-                            val sb = StringBuilder()
-                            val buffer = CharArray(8192)
-                            while (true) {
-                                val n = reader.read(buffer)
-                                if (n < 0) break
-                                sb.append(buffer, 0, n)
-                                if (sb.length > MAX_CSV_CHARS) return@use null
-                            }
-                            sb.toString()
-                        }
-                    }.getOrNull()
-                }
+                fileName = readDisplayName(context, uri)
+                val text = readTextCapped(context, uri, MAX_CSV_CHARS)
                 preview = when {
                     text == null -> CsvImportPreview(error = "That file couldn't be read, or it is too large to be a Paper Ledger CSV export.")
                     else -> CsvImport.parse(text)
                 }
                 loading = false
-                val p = preview
-                if (p != null && p.error == null && !p.isEmpty) haptics.confirm() else haptics.reject()
+                val parsed = preview
+                if (parsed != null && parsed.error == null && !parsed.isEmpty) haptics.confirm() else haptics.reject()
             }
         }
     }
 
     val openPicker: () -> Unit = {
-        haptics.select()
         picker.launch(
             arrayOf(
                 "text/csv",
@@ -115,85 +115,23 @@ fun ImportCsvSheet(
         )
     }
 
-    LedgerSheet(onDismissRequest = onDismissed, closeSignal = closeSignal) {
-        // Scrollable: a preview on a short screen (or large font) must still reach the buttons.
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-            Label("Import CSV", Modifier.padding(top = 2.dp))
-            Spacer(Modifier.height(6.dp))
-            Text("Bring payments back in.", style = Type.serifTitleSheet)
-            Text(
-                text = "Choose a Paper Ledger CSV export. We'll check every row before anything is added; existing payments stay untouched.",
-                style = Type.zeroLine.copy(textAlign = TextAlign.Start),
-                modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),
-            )
+    val result = preview
+    val ready = result != null && result.error == null && !result.isEmpty && !loading
 
-            val result = preview
-            when {
-                result == null -> {
-                    Hairline()
-                    Text(
-                        text = if (loading) "Reading the file…" else "No CSV chosen yet.",
-                        style = Type.caption,
-                        modifier = Modifier.padding(vertical = 14.dp),
-                    )
-                }
-                result.error != null -> {
-                    Hairline()
-                    Text(
-                        text = result.error.orEmpty(),
-                        style = Type.caption.copy(color = Ledger.Accent, fontSize = 13.sp, lineHeight = 19.sp),
-                        modifier = Modifier.padding(vertical = 12.dp),
-                    )
-                }
-                else -> {
-                    InkRule()
-                    KeyValueRow(key = "Payments") {
-                        Text("${result.rows.size}", style = Type.kvValue)
-                    }
-                    KeyValueRow(key = "Dates") {
-                        Text(formatImportDates(result.firstDate, result.lastDate), style = Type.kvValue)
-                    }
-                    if (result.totalIncomePaise > 0L) {
-                        KeyValueRow(key = "Money in") {
-                            Text(Money.formatRupees(result.totalIncomePaise), style = Type.kvValue)
-                        }
-                    }
-                    if (result.totalExpensePaise > 0L) {
-                        KeyValueRow(key = "Money out", showDivider = result.skipped > 0) {
-                            Text(Money.formatRupees(result.totalExpensePaise), style = Type.kvValue)
-                        }
-                    }
-                    if (result.skipped > 0) {
-                        Text(
-                            text = "${result.skipped} ${if (result.skipped == 1) "row" else "rows"} couldn't be read and will be skipped.",
-                            style = Type.caption.copy(color = Ledger.Accent, fontSize = 13.sp, lineHeight = 19.sp),
-                            modifier = Modifier.padding(top = 10.dp),
-                        )
-                    }
-                }
-            }
-
-            if (fileName != null) {
-                Text(
-                    text = "File · $fileName",
-                    style = Type.caption.copy(fontSize = 11.5.sp),
-                    modifier = Modifier.padding(top = 10.dp),
-                )
-            }
-
-            val ready = result != null && result.error == null && !result.isEmpty && !loading
-            if (ready && result != null) {
-                val n = result.rows.size
-                InkButton(
-                    text = if (writing) "Importing…" else "Import $n ${if (n == 1) "payment" else "payments"}",
-                    enabled = !writing,
-                    height = 52.dp,
-                    modifier = Modifier.padding(top = 16.dp),
-                    onClick = {
-                        if (writing) return@InkButton
+    LedgerSheet(
+        title = "Import CSV",
+        onDismissRequest = onDismissed,
+        closeSignal = closeSignal,
+        footer = {
+            PrimaryButton(
+                text = if (writing) "Importing…" else "Import payments",
+                enabled = ready && !writing,
+                onClick = {
+                    val readyResult = result
+                    if (!writing && readyResult != null && readyResult.error == null && !readyResult.isEmpty && !loading) {
                         writing = true
                         failed = false
-                        vm.importCsv(result.rows) { ok ->
+                        viewModel.importCsv(readyResult.rows) { ok ->
                             if (ok) {
                                 onClose()
                             } else {
@@ -202,43 +140,113 @@ fun ImportCsvSheet(
                                 haptics.reject()
                             }
                         }
-                    },
-                )
-                if (failed) {
+                    }
+                },
+            )
+        },
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Text(
+                text = "Choose a Paper Ledger CSV export. We'll check every row before anything is added; existing payments stay untouched.",
+                style = Type.meta,
+                color = Ledger.Muted,
+                modifier = Modifier.padding(top = 6.dp, bottom = 12.dp),
+            )
+            MetaField(
+                label = "CSV file",
+                value = fileName.orEmpty(),
+                placeholder = if (loading) "Reading the file…" else "Choose a file",
+                onClick = {
+                    if (!loading && !writing) openPicker()
+                },
+            )
+            Spacer(Modifier.height(12.dp))
+            when {
+                result == null -> {
                     Text(
-                        text = "Couldn't import the CSV. Nothing was changed — your ledger is safe.",
-                        style = Type.caption.copy(color = Ledger.Accent, fontSize = 13.sp, lineHeight = 19.sp),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+                        text = if (loading) "Reading the file…" else "No CSV chosen yet.",
+                        style = Type.meta,
+                        color = Ledger.Muted,
+                        modifier = Modifier.padding(vertical = 8.dp),
                     )
                 }
-                QuietLink(
-                    text = "Choose a different file",
-                    onClick = { if (!writing) openPicker() },
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-            } else {
-                InkButton(
-                    text = "Choose CSV file",
-                    enabled = !loading && !writing,
-                    height = 52.dp,
-                    haptic = { select() },
-                    modifier = Modifier.padding(top = 16.dp),
-                    onClick = openPicker,
-                )
-                Spacer(Modifier.height(8.dp))
+                result.error != null -> {
+                    Callout(
+                        text = result.error.orEmpty(),
+                        tone = CalloutTone.Attention,
+                    )
+                }
+                else -> {
+                    ListCard {
+                        val details = buildList {
+                            add("Payments" to "${result.rows.size}")
+                            add("Dates" to formatImportDates(result.firstDate, result.lastDate))
+                            if (result.totalIncomePaise > 0L) add("Money in" to Money.formatRupees(result.totalIncomePaise))
+                            if (result.totalExpensePaise > 0L) add("Money out" to Money.formatRupees(result.totalExpensePaise))
+                        }
+                        details.forEachIndexed { index, (key, value) ->
+                            DetailRow(key = key, value = value)
+                            if (index != details.lastIndex) ListDivider(inset = 16.dp, endInset = 16.dp)
+                        }
+                    }
+                    if (result.skipped > 0) {
+                        Spacer(Modifier.height(10.dp))
+                        Callout(
+                            text = "${result.skipped} ${if (result.skipped == 1) "row" else "rows"} couldn't be read and will be skipped.",
+                            tone = CalloutTone.Attention,
+                        )
+                    }
+                }
             }
+            if (failed) {
+                Text(
+                    text = "Couldn't import the CSV. Nothing was changed — your ledger is safe.",
+                    style = Type.meta,
+                    color = Ledger.ClayInk,
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+            }
+            Spacer(Modifier.height(6.dp))
         }
     }
 }
 
 private const val MAX_CSV_CHARS = 4_000_000
 
-/** "1–17 Dec 2026", "28 Dec 2025 – 3 Jan 2026" or "17 Dec 2026". */
+private suspend fun readDisplayName(context: android.content.Context, uri: Uri): String? =
+    withContext(Dispatchers.IO) {
+        runCatching {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+        }.getOrNull()
+    } ?: uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':')
+
+private suspend fun readTextCapped(context: android.content.Context, uri: Uri, maxChars: Int): String? =
+    withContext(Dispatchers.IO) {
+        runCatching {
+            context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { reader ->
+                val sb = StringBuilder()
+                val buffer = CharArray(8192)
+                while (true) {
+                    val count = reader.read(buffer)
+                    if (count < 0) break
+                    sb.append(buffer, 0, count)
+                    if (sb.length > maxChars) return@use null
+                }
+                sb.toString()
+            }
+        }.getOrNull()
+    }
+
 private fun formatImportDates(first: LocalDate?, last: LocalDate?): String {
     if (first == null || last == null) return "—"
-    fun full(d: LocalDate) = "${d.dayOfMonth} ${Dates.monthShort(d.monthValue)} ${d.year}"
-    fun day(d: LocalDate) = "${d.dayOfMonth} ${Dates.monthShort(d.monthValue)}"
+    fun full(date: LocalDate) = "${date.dayOfMonth} ${Dates.monthShort(date.monthValue)} ${date.year}"
+    fun day(date: LocalDate) = "${date.dayOfMonth} ${Dates.monthShort(date.monthValue)}"
     return when {
         first == last -> full(first)
         first.year == last.year && first.monthValue == last.monthValue -> "${first.dayOfMonth}–${day(last)} ${last.year}"
