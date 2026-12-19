@@ -51,7 +51,6 @@ import com.paperledger.core.designsystem.components.IconCircleButton
 import com.paperledger.core.designsystem.components.ListCard
 import com.paperledger.core.designsystem.components.ListDivider
 import com.paperledger.core.designsystem.components.ListRow
-import com.paperledger.core.designsystem.components.MonogramTile
 import com.paperledger.core.designsystem.components.MonthPickerPill
 import com.paperledger.core.designsystem.components.PageHeader
 import com.paperledger.core.designsystem.components.RowAmount
@@ -313,7 +312,6 @@ private fun ActivityContent(
                                 ListRow(
                                     title = row.title,
                                     meta = row.meta,
-                                    leading = { MonogramTile(text = row.initial) },
                                     trailing = {
                                         RowAmount(
                                             paise = row.amountPaise,

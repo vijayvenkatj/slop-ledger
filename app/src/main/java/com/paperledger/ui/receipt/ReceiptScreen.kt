@@ -45,7 +45,6 @@ import com.paperledger.core.designsystem.components.IconCircleButton
 import com.paperledger.core.designsystem.components.Label
 import com.paperledger.core.designsystem.components.ListCard
 import com.paperledger.core.designsystem.components.ListDivider
-import com.paperledger.core.designsystem.components.MonogramTile
 import com.paperledger.core.designsystem.components.PrimaryButton
 import com.paperledger.core.designsystem.components.PushedBottomSpacer
 import com.paperledger.core.designsystem.components.PushedTopBar
@@ -141,8 +140,6 @@ private fun ReceiptContent(
         TicketCard(
             modifier = Modifier.padding(horizontal = 20.dp),
             top = {
-                MonogramTile(text = state.initial, size = 50.dp)
-                Spacer(Modifier.height(9.dp))
                 Text(
                     text = state.title,
                     style = Type.sheetTitle.copy(fontSize = 19.sp, lineHeight = 25.sp),

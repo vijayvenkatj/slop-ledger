@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -232,7 +231,7 @@ fun WhenPickerSheet(
                                             modifier = Modifier
                                                 .size(34.dp)
                                                 .clip(CircleShape)
-                                                .background(if (isSelected) Ledger.Ink else Color.Transparent),
+                                                .background(if (isSelected) Ledger.Primary else Color.Transparent),
                                             contentAlignment = Alignment.Center,
                                         ) {
                                             Text(

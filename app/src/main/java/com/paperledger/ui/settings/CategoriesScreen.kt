@@ -24,7 +24,6 @@ import com.paperledger.core.design.Type
 import com.paperledger.core.designsystem.components.EmptyState
 import com.paperledger.core.designsystem.components.ListCard
 import com.paperledger.core.designsystem.components.ListRow
-import com.paperledger.core.designsystem.components.MonogramTile
 import com.paperledger.core.designsystem.components.PushedBottomSpacer
 import com.paperledger.core.designsystem.components.PushedTopBar
 import com.paperledger.core.designsystem.components.SegmentedControl
@@ -101,12 +100,6 @@ private fun CategoriesContent(state: CategoriesUiState) {
                         ListRow(
                             title = item.name,
                             meta = item.usage,
-                            leading = {
-                                MonogramTile(
-                                    text = item.name,
-                                    size = 36.dp,
-                                )
-                            },
                             trailing = { SettingChevron() },
                             onClick = {
                                 sheets.open(Sheet.CategoryEditor(categoryId = item.id, type = selectedType))

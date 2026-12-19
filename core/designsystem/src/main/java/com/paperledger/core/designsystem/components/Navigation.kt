@@ -227,7 +227,7 @@ private fun BottomBarFab(
                     scaleY = scale.value
                 }
                 .clip(CircleShape)
-                .background(Ledger.Ink),
+                .background(Ledger.Primary),
             contentAlignment = Alignment.Center,
         ) {
             LedgerIcon(

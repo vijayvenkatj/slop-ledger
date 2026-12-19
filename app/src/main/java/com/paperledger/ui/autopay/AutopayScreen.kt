@@ -43,7 +43,6 @@ import com.paperledger.core.designsystem.components.Label
 import com.paperledger.core.designsystem.components.ListCard
 import com.paperledger.core.designsystem.components.ListDivider
 import com.paperledger.core.designsystem.components.Meta
-import com.paperledger.core.designsystem.components.MonogramTile
 import com.paperledger.core.designsystem.components.PageHeader
 import com.paperledger.core.designsystem.components.PillTone
 import com.paperledger.core.designsystem.components.RowAmount
@@ -288,8 +287,6 @@ private fun ActivePlanRow(
             .padding(horizontal = 14.dp, vertical = if (row.showActionPill) 11.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MonogramTile(text = row.initial, size = 40.dp)
-        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = row.name,
@@ -340,8 +337,6 @@ private fun PausedPlanRow(
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MonogramTile(text = row.initial, size = 40.dp, muted = true)
-        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = row.name,
@@ -384,8 +379,6 @@ private fun DonePlanRow(
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MonogramTile(text = row.initial, size = 40.dp, muted = true)
-        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = row.name,

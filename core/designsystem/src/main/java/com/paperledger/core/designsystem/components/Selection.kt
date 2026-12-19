@@ -58,11 +58,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.paperledger.core.design.FocusRing
 import com.paperledger.core.design.Ledger
-import com.paperledger.core.design.capped
 import com.paperledger.core.design.LocalHaptics
 import com.paperledger.core.design.PaperMotion
 import com.paperledger.core.design.Radius
 import com.paperledger.core.design.Type
+import com.paperledger.core.design.capped
 import com.paperledger.core.designsystem.icons.LedgerIcon
 import com.paperledger.core.designsystem.icons.LedgerIcons
 import java.util.Locale
@@ -77,11 +77,11 @@ data class RailAction(
 @Composable
 fun HeroActionStrip(actions: List<RailAction>, modifier: Modifier = Modifier) {
     if (LocalDensity.current.fontScale >= 1.5f) {
-        Column(modifier.fillMaxWidth().background(Ledger.Ink).padding(vertical = 4.dp)) {
+        Column(modifier.fillMaxWidth().background(Ledger.Primary).padding(vertical = 4.dp)) {
             actions.forEach { StripZone(it, Modifier.fillMaxWidth(), 52.dp) }
         }
     } else {
-        Row(modifier.fillMaxWidth().height(IntrinsicSize.Min).background(Ledger.Ink)) {
+        Row(modifier.fillMaxWidth().height(IntrinsicSize.Min).background(Ledger.Primary)) {
             actions.forEach { StripZone(it, Modifier.weight(1f).fillMaxHeight(), 60.dp) }
         }
     }
@@ -152,7 +152,7 @@ fun InlinePill(
         label = "pill-alpha",
     )
     val container = when (tone) {
-        PillTone.Ink -> Ledger.Ink
+        PillTone.Ink -> Ledger.Primary
         PillTone.Outline -> Ledger.Paper
         PillTone.Attention -> Ledger.ClaySoft
     }
@@ -211,7 +211,7 @@ fun Badge(
     val container = when (tone) {
         BadgeTone.Neutral -> Ledger.Wash
         BadgeTone.Attention -> Ledger.ClaySoft
-        BadgeTone.Ink -> Ledger.Ink
+        BadgeTone.Ink -> Ledger.Primary
     }
     val content = when (tone) {
         BadgeTone.Neutral -> Ledger.Muted
@@ -261,12 +261,12 @@ fun Chip(
         label = "chip-alpha",
     )
     val container by animateColorAsState(
-        targetValue = if (selected) Ledger.Ink else Ledger.Paper,
+        targetValue = if (selected) Ledger.Primary else Ledger.Paper,
         animationSpec = tween(PaperMotion.COLOR_MS),
         label = "chip-container",
     )
     val borderColor by animateColorAsState(
-        targetValue = if (selected) Ledger.Ink else Ledger.Line,
+        targetValue = if (selected) Ledger.Primary else Ledger.Line,
         animationSpec = tween(PaperMotion.COLOR_MS),
         label = "chip-border",
     )
@@ -450,7 +450,7 @@ fun SegmentedControl(
                         .width(segmentWidth)
                         .fillMaxHeight()
                         .clip(thumbShape)
-                        .background(Ledger.Ink),
+                        .background(Ledger.Primary),
                 )
                 Row(Modifier.fillMaxSize()) {
                     options.forEachIndexed { index, label ->
@@ -495,7 +495,7 @@ fun LedgerToggle(
         )
     }
     val trackColor = animateColorAsState(
-        targetValue = if (checked) Ledger.Ink else Ledger.LineStrong,
+        targetValue = if (checked) Ledger.Primary else Ledger.LineStrong,
         animationSpec = tween(180),
         label = "toggle-track",
     )

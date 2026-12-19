@@ -41,7 +41,6 @@ import com.paperledger.core.designsystem.components.Label
 import com.paperledger.core.designsystem.components.LedgerSheet
 import com.paperledger.core.designsystem.components.ListCard
 import com.paperledger.core.designsystem.components.ListRow
-import com.paperledger.core.designsystem.components.MonogramTile
 import com.paperledger.core.designsystem.components.PushedBottomSpacer
 import com.paperledger.core.designsystem.components.PushedTopBar
 import com.paperledger.core.designsystem.components.SectionHeader
@@ -221,8 +220,6 @@ private fun BudgetCategoryCard(
         onClick = onClick,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            MonogramTile(text = item.name, size = 40.dp)
-            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     text = item.name,

@@ -144,7 +144,7 @@ fun BoxScope.SnackbarHost(
                             )
                         }
                         .clip(Radius.field)
-                        .background(Ledger.Ink)
+                        .background(Ledger.Primary)
                         .padding(start = 13.dp, end = if (hasAction) 6.dp else 13.dp)
                         .heightIn(min = 48.dp),
                     verticalAlignment = Alignment.CenterVertically,

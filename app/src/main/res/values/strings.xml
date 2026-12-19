@@ -12,4 +12,7 @@
     <string name="widget_compact_label">Paper Ledger · This month</string>
     <string name="widget_compact_description">This month’s spend in a compact square, with one-tap add.</string>
     <string name="tile_label">Add payment</string>
+    <string name="widget_quick_add_label">Paper Ledger · Quick add</string>
+    <string name="widget_quick_add_description">One tap to add a payment.</string>
+    <string name="widget_quick_add_action">+ Add</string>
 </resources>

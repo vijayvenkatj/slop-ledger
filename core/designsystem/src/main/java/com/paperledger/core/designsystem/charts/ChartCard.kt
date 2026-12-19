@@ -283,13 +283,13 @@ fun ChartTooltip(
                 .offset { IntOffset(caretLeftPx.roundToInt(), caretTopPx.roundToInt()) }
                 .size(9.dp)
                 .graphicsLayer { rotationZ = 45f }
-                .background(Ledger.Ink, RoundedCornerShape(2.dp)),
+                .background(Ledger.Primary, RoundedCornerShape(2.dp)),
         )
         Box(
             modifier = Modifier
                 .widthIn(max = maxBubbleWidth)
                 .onSizeChanged { bubbleSize = it }
-                .background(Ledger.Ink, Radius.thumb)
+                .background(Ledger.Primary, Radius.thumb)
                 .padding(start = 9.dp, end = 9.dp, top = 6.dp, bottom = 7.dp),
         ) {
             Crossfade(

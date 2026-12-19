@@ -23,6 +23,7 @@ object Ledger {
     val Wash = Color(0xFFF2E7DB)
     val Ink = Color(0xFF0C0C0D)
     val InkSoft = Color(0xFF3E3A35)
+    val Primary = Color(0xFF6B2B18)
     val Muted = Color(0xFF6A645C)
     val Faint = Color(0xFF958D83)
     val Line = Color(0xFFE9DED0)
@@ -138,7 +139,6 @@ object Type {
     val amountDisplay = sans(FontWeight.SemiBold, 16f, 21f, (-0.025).em)
     val delta = sans(FontWeight.SemiBold, 13f, 17f)
     val wordmark = sans(FontWeight.SemiBold, 19f, 24f, (-0.02).em)
-    val brandInitial = sans(FontWeight.SemiBold, 15f, 15f, (-0.02).em)
 }
 
 @Composable

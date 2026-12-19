@@ -27,7 +27,6 @@ data class ReceiptUiState(
     val exists: Boolean,
     val type: TxnType,
     val title: String,
-    val initial: String,
     val metaLine: String,
     val amountPaise: Long,
     val categoryId: String,
@@ -53,7 +52,6 @@ internal fun receiptUiState(
             exists = false,
             type = TxnType.EXPENSE,
             title = "",
-            initial = "·",
             metaLine = "",
             amountPaise = 0L,
             categoryId = "",
@@ -69,7 +67,6 @@ internal fun receiptUiState(
         )
     val displayName = txn.displayName(snapshot.categories)
     val title = if (txn.type == TxnType.INCOME) "Received from $displayName" else displayName
-    val initial = displayName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "·"
     val categoryName = snapshot.categories.firstOrNull { it.id == txn.categoryId }?.name ?: "Other"
     val metaLine = "${Dates.formatContext(txn.timestamp, today, zone)} · $categoryName"
     val categories = snapshot.categories
@@ -111,7 +108,6 @@ internal fun receiptUiState(
         exists = true,
         type = txn.type,
         title = title,
-        initial = initial,
         metaLine = metaLine,
         amountPaise = txn.amountPaise,
         categoryId = txn.categoryId,

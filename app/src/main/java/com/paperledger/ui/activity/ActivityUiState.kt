@@ -36,7 +36,6 @@ data class ActivityChip(
 data class ActivityRowItem(
     val id: String,
     val title: String,
-    val initial: String,
     val meta: String,
     val amountPaise: Long,
     val income: Boolean,
@@ -183,7 +182,6 @@ internal fun activityUiState(
             ActivityRowItem(
                 id = t.id,
                 title = title,
-                initial = initialOf(title),
                 meta = "${names[t.categoryId] ?: "Other"} · ${Dates.formatTime(t.timestamp, zone)}",
                 amountPaise = t.amountPaise,
                 income = t.type == TxnType.INCOME,
@@ -261,5 +259,3 @@ internal fun activityUiState(
 
 private fun paymentCount(count: Int): String = "$count ${if (count == 1) "payment" else "payments"}"
 
-internal fun initialOf(name: String): String =
-    name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "·"

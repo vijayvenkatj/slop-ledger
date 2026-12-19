@@ -49,7 +49,6 @@ import com.paperledger.core.designsystem.components.ListCard
 import com.paperledger.core.designsystem.components.ListDivider
 import com.paperledger.core.designsystem.components.ListRow
 import com.paperledger.core.designsystem.components.Meta
-import com.paperledger.core.designsystem.components.MonogramTile
 import com.paperledger.core.designsystem.components.PrimaryButton
 import com.paperledger.core.designsystem.components.RailAction
 import com.paperledger.core.designsystem.components.RowAmount
@@ -503,8 +502,6 @@ private fun UpcomingPlanRow(
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MonogramTile(text = plan.initial)
-        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = plan.name,
@@ -590,7 +587,6 @@ private fun TodaySection(
                     ListRow(
                         title = row.title,
                         meta = row.meta,
-                        leading = { MonogramTile(text = row.initial) },
                         trailing = {
                             RowAmount(
                                 paise = row.amountPaise,

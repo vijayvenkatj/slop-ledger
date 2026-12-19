@@ -6,7 +6,9 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Color
+import android.os.Build
 import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
@@ -98,6 +100,27 @@ abstract class LedgerWidgetBase : AppWidgetProvider() {
             }.getOrNull() ?: WidgetFigures(0L, 0L, 0L, 0L)
         }
 
+        internal fun bindBudgetBar(views: RemoteViews, figures: WidgetFigures) {
+            if (!figures.hasBudget) {
+                views.setViewVisibility(R.id.widget_budget_bar, View.GONE)
+                return
+            }
+            val over = figures.budgetLeftPaise < 0L
+            val progress = (figures.monthSpentPaise * 1000L / figures.monthlyBudgetPaise).coerceIn(0L, 1000L).toInt()
+            views.setViewVisibility(R.id.widget_budget_bar, View.VISIBLE)
+            views.setProgressBar(R.id.widget_budget_bar, 1000, progress, false)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                views.setColorStateList(
+                    R.id.widget_budget_bar,
+                    "setProgressTintList",
+                    ColorStateList.valueOf(if (over) BAR_OVER else BAR_FILL),
+                )
+            }
+        }
+
+        private val BAR_FILL = Color.parseColor("#0C0C0D")
+        private val BAR_OVER = Color.parseColor("#B14E2C")
+
         internal fun openPendingIntent(context: Context, open: String?, requestCode: Int): PendingIntent {
             val intent = Intent(context, MainActivity::class.java).apply {
                 action = Intent.ACTION_VIEW
@@ -143,6 +166,7 @@ class LedgerWidgetProvider : LedgerWidgetBase() {
         views.setTextViewText(R.id.widget_today, sub)
         views.setTextColor(R.id.widget_today, subColor)
         views.setViewVisibility(R.id.widget_today, View.VISIBLE)
+        bindBudgetBar(views, figures)
 
         views.setOnClickPendingIntent(
             R.id.widget_root,
@@ -170,12 +194,17 @@ class LedgerCompactWidgetProvider : LedgerWidgetBase() {
             Dates.monthShort(today.monthValue).uppercase(Locale.ROOT),
         )
         views.setTextViewText(R.id.widget_spent, Money.formatRupees(figures.monthSpentPaise))
+        val left = figures.budgetLeftPaise
         val sub = when {
+            figures.hasBudget && left >= 0L -> "${Money.formatRupees(left)} left"
+            figures.hasBudget -> "${Money.formatRupees(-left)} over"
             figures.todaySpentPaise > 0 -> "Today · ${Money.formatRupees(figures.todaySpentPaise)}"
             figures.todayIncomePaise > 0 -> "Today · ${Money.formatRupees(figures.todayIncomePaise)} in"
             else -> "No spending today"
         }
         views.setTextViewText(R.id.widget_today, sub)
+        views.setTextColor(R.id.widget_today, if (figures.hasBudget && left < 0L) OVER_TEXT else SUB_TEXT)
+        bindBudgetBar(views, figures)
         views.setOnClickPendingIntent(
             R.id.widget_root,
             openPendingIntent(context, open = null, requestCode = 5201),
@@ -185,5 +214,22 @@ class LedgerCompactWidgetProvider : LedgerWidgetBase() {
             openPendingIntent(context, open = Notifications.OPEN_ADD, requestCode = 5202),
         )
         return views
+    }
+
+    private companion object {
+        val SUB_TEXT = Color.parseColor("#6A645C")
+        val OVER_TEXT = Color.parseColor("#963D20")
+    }
+}
+
+class LedgerQuickAddWidgetProvider : AppWidgetProvider() {
+
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        val views = RemoteViews(context.packageName, R.layout.widget_quick_add)
+        views.setOnClickPendingIntent(
+            R.id.widget_root,
+            LedgerWidgetBase.openPendingIntent(context, open = Notifications.OPEN_ADD, requestCode = 5301),
+        )
+        appWidgetManager.updateAppWidget(appWidgetIds, views)
     }
 }

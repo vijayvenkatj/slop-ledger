@@ -154,7 +154,7 @@ private fun LedgerButtonSurface(
         label = "button-scale",
     )
     val container = when (kind) {
-        ButtonKind.Primary -> if (enabled) Ledger.Ink else Ledger.Ink.copy(alpha = 0.12f)
+        ButtonKind.Primary -> if (enabled) Ledger.Primary else Ledger.Primary.copy(alpha = 0.12f)
         ButtonKind.Secondary -> if (pressed && enabled) Ledger.Wash else Color.Transparent
         ButtonKind.Danger -> if (enabled) Ledger.ClayInk else Ledger.ClayInk.copy(alpha = 0.20f)
         ButtonKind.Quiet -> Color.Transparent

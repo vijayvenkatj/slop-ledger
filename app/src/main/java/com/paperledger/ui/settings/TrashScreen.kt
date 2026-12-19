@@ -27,7 +27,6 @@ import com.paperledger.core.designsystem.components.EmptyState
 import com.paperledger.core.designsystem.components.InlinePill
 import com.paperledger.core.designsystem.components.ListCard
 import com.paperledger.core.designsystem.components.ListRow
-import com.paperledger.core.designsystem.components.MonogramTile
 import com.paperledger.core.designsystem.components.PillTone
 import com.paperledger.core.designsystem.components.PushedBottomSpacer
 import com.paperledger.core.designsystem.components.PushedTopBar
@@ -154,13 +153,6 @@ private fun TrashContent(
                             ListRow(
                                 title = item.title,
                                 meta = item.meta,
-                                leading = {
-                                    MonogramTile(
-                                        text = item.title,
-                                        size = 36.dp,
-                                        muted = true,
-                                    )
-                                },
                                 trailing = {
                                     InlinePill(
                                         text = "Restore",
@@ -196,13 +188,6 @@ private fun TrashContent(
                             ListRow(
                                 title = item.title,
                                 meta = item.meta,
-                                leading = {
-                                    MonogramTile(
-                                        text = item.title,
-                                        size = 36.dp,
-                                        muted = true,
-                                    )
-                                },
                                 trailing = {
                                     InlinePill(
                                         text = "Restore",

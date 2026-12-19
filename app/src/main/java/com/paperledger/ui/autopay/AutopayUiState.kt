@@ -15,7 +15,6 @@ import java.util.Locale
 data class AutopayPlanRow(
     val id: String,
     val name: String,
-    val initial: String,
     val amountPaise: Long,
     val metaPrefix: String?,
     val metaPhrase: String,
@@ -28,7 +27,6 @@ data class AutopayPlanRow(
 data class AutopayPausedRow(
     val id: String,
     val name: String,
-    val initial: String,
     val metaPrefix: String?,
     val metaPhrase: String,
 )
@@ -37,7 +35,6 @@ data class AutopayPausedRow(
 data class AutopayDoneRow(
     val id: String,
     val name: String,
-    val initial: String,
     val meta: String,
 )
 
@@ -108,7 +105,6 @@ internal fun autopayUiState(
             AutopayPausedRow(
                 id = plan.id,
                 name = plan.name,
-                initial = planInitial(plan.name),
                 metaPrefix = cadence,
                 metaPhrase = if (cadence == null) "Paused" else "paused",
             )
@@ -119,7 +115,6 @@ internal fun autopayUiState(
             AutopayDoneRow(
                 id = plan.id,
                 name = plan.name,
-                initial = planInitial(plan.name),
                 meta = "Once · completed $label",
             )
         },
@@ -138,7 +133,6 @@ private fun planRow(plan: Autopay, today: LocalDate): AutopayPlanRow {
     return AutopayPlanRow(
         id = plan.id,
         name = plan.name,
-        initial = planInitial(plan.name),
         amountPaise = plan.amountPaise,
         metaPrefix = cadence,
         metaPhrase = phrase,
@@ -155,9 +149,6 @@ private fun cadenceWord(intervalMonths: Int): String? = when (intervalMonths) {
     12 -> "Yearly"
     else -> "Every $intervalMonths months"
 }
-
-private fun planInitial(name: String): String =
-    name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "·"
 
 private fun duePhrase(days: Long, income: Boolean): String {
     val verb = if (income) "expected" else "due"

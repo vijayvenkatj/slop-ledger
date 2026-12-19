@@ -17,10 +17,8 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,8 +40,8 @@ import com.paperledger.core.design.FocusRing
 import com.paperledger.core.design.Ledger
 import com.paperledger.core.design.LocalHaptics
 import com.paperledger.core.design.Radius
-import com.paperledger.core.design.tap
 import com.paperledger.core.design.Type
+import com.paperledger.core.design.tap
 import java.util.Locale
 
 @Composable
@@ -63,7 +61,7 @@ fun ListCard(
 
 @Composable
 fun ListDivider(
-    inset: Dp = 66.dp,
+    inset: Dp = 14.dp,
     modifier: Modifier = Modifier,
     endInset: Dp = 14.dp,
 ) {
@@ -174,50 +172,6 @@ fun ListRow(
                 trailing()
             }
         }
-    }
-}
-
-@Composable
-fun MonogramTile(
-    text: String,
-    modifier: Modifier = Modifier,
-    size: Dp = 40.dp,
-    attention: Boolean = false,
-    muted: Boolean = false,
-) {
-    val initials = remember(text) {
-        val words = text.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
-        if (words.isEmpty()) {
-            "·"
-        } else {
-            words.take(2).joinToString("") { it.first().uppercaseChar().toString() }
-        }
-    }
-    val shape = if (size <= 36.dp) Radius.small else RoundedCornerShape(14.dp)
-    val container = if (attention) Ledger.ClaySoft else Ledger.Wash
-    val content = when {
-        attention -> Ledger.ClayInk
-        muted -> Ledger.Muted
-        else -> Ledger.Ink
-    }
-    val fontSize = if (initials.length > 1) size.value * 0.30f else size.value * 0.35f
-    Box(
-        modifier = modifier
-            .size(size)
-            .clip(shape)
-            .background(container)
-            .clearAndSetSemantics {},
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = initials,
-            style = Type.brandInitial.copy(
-                fontSize = fontSize.sp,
-                lineHeight = fontSize.sp,
-                color = content,
-            ),
-            maxLines = 1,
-        )
     }
 }
 

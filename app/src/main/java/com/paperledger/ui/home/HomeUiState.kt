@@ -24,7 +24,6 @@ data class HomeRepeatChip(
 data class HomeUpcomingPlan(
     val id: String,
     val name: String,
-    val initial: String,
     val amountPaise: Long,
     val dueText: String,
     val dueHighlight: Boolean,
@@ -34,7 +33,6 @@ data class HomeUpcomingPlan(
 data class HomeTodayRow(
     val id: String,
     val title: String,
-    val initial: String,
     val meta: String,
     val amountPaise: Long,
     val income: Boolean,
@@ -143,7 +141,6 @@ internal fun homeUiState(
             HomeUpcomingPlan(
                 id = plan.id,
                 name = plan.name,
-                initial = initialOf(plan.name),
                 amountPaise = plan.amountPaise,
                 dueText = dueText,
                 dueHighlight = days <= 2L,
@@ -159,7 +156,6 @@ internal fun homeUiState(
         HomeTodayRow(
             id = txn.id,
             title = title,
-            initial = initialOf(title),
             meta = "${names[txn.categoryId] ?: "Other"} · ${Dates.formatTime(txn.timestamp, zone)}",
             amountPaise = txn.amountPaise,
             income = txn.type == TxnType.INCOME,
@@ -205,5 +201,3 @@ private fun duePhrase(days: Long): String = when {
     else -> "due in $days days"
 }
 
-private fun initialOf(name: String): String =
-    name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "·"

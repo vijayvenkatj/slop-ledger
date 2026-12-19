@@ -220,7 +220,7 @@ private fun DialogActionButton(
     val background by animateColorAsState(
         targetValue = when {
             primary && danger -> Ledger.ClayInk
-            primary -> Ledger.Ink
+            primary -> Ledger.Primary
             pressed -> Ledger.Wash
             else -> Color.Transparent
         },
