@@ -46,21 +46,6 @@ object Ledger {
     val Series = listOf(Ink, Clay, Graphite, Sand, Taupe, Oat)
 
     fun series(rank: Int): Color = Series[rank.coerceIn(0, Series.lastIndex)]
-
-    val Bg = Linen
-    val Accent = Clay
-    val AccentSoft = ClaySoft
-    val MonoBg = Wash
-    val ChipBorder = Line
-    val MonoBorder = LineStrong
-    val Handle = LineStrong
-    val AccentLine = ClaySoft
-    val ToggleOff = LineStrong
-    val SaveDisabled = Track
-    val AmountZero = Faint
-    val SegBg = Wash
-    val LinkDot = LineStrong
-    val Error = ClayInk
 }
 
 object Radius {
@@ -88,9 +73,6 @@ val MonoFamily = FontFamily(
     Font(R.font.ibm_plex_mono_medium, FontWeight.Medium),
     Font(R.font.ibm_plex_mono_semibold, FontWeight.SemiBold),
 )
-
-val SerifFamily = SansFamily
-val SerifDisplayFamily = SansFamily
 
 private val TrimmedLines = LineHeightStyle(
     alignment = LineHeightStyle.Alignment.Center,
@@ -156,31 +138,6 @@ object Type {
     val delta = sans(FontWeight.SemiBold, 13f, 17f)
     val wordmark = sans(FontWeight.SemiBold, 19f, 24f, (-0.02).em)
     val brandInitial = sans(FontWeight.SemiBold, 15f, 15f, (-0.02).em)
-
-    val tiny = meta
-    val tinyTight = caption
-    val bodyRegular = body
-    val rowName = rowTitle
-    val ledeBold = bodyStrong
-    val value = bodyStrong
-    val micro = labelSmall
-    val statKicker = labelSmall
-    val kvKey = labelSmall
-    val chip = chipLabel
-    val chipSmall = chipLabelSmall
-    val navTab = tabLabel
-    val key = keypadDigit
-    val seg = segLabel
-    val kvValue = body
-    val kvLink = link
-    val captionLarge = body.copy(color = Ledger.Muted)
-    val dateline = mono
-    val italic = meta
-    val total = heroAmount
-    val rowAmount = amountRow
-    val serifTitleSheet = sheetTitle
-    val zeroTitle = sectionTitle
-    val zeroLine = body.copy(color = Ledger.Muted)
 }
 
 @Composable

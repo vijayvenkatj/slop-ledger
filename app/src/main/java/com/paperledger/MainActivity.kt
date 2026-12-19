@@ -79,7 +79,7 @@ class MainActivity : ComponentActivity() {
             CompositionLocalProvider(LocalHaptics provides platformHaptics) {
                 LedgerTheme {
                     when {
-                        prefs == null -> Box(Modifier.fillMaxSize().background(Ledger.Bg))
+                        prefs == null -> Box(Modifier.fillMaxSize().background(Ledger.Linen))
                         enabled && (locked || coldLockPending) -> LockScreen(
                             onUnlock = { authenticate { ok -> if (ok) locked = false } },
                         )
