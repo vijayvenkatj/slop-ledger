@@ -41,6 +41,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -67,8 +68,8 @@ import com.paperledger.core.designsystem.components.MetaField
 import com.paperledger.core.designsystem.components.NoteChip
 import com.paperledger.core.designsystem.components.PrimaryButton
 import com.paperledger.core.designsystem.components.SegmentedControl
-import com.paperledger.core.designsystem.icons.LedgerIcons
 import com.paperledger.core.designsystem.icons.LedgerIcon
+import com.paperledger.core.designsystem.icons.LedgerIcons
 import com.paperledger.core.domain.Categories
 import com.paperledger.core.model.LedgerSnapshot
 import com.paperledger.core.model.TxnType
@@ -574,6 +575,7 @@ private fun AddPaymentContent(
                                     text = suggestion,
                                     selected = false,
                                     small = true,
+                                    role = Role.Button,
                                     onClick = {
                                         merchantDraft = suggestion
                                         commitEditor()

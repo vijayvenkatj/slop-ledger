@@ -17,10 +17,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.paperledger.core.design.Ledger
+import com.paperledger.core.design.capped
 import com.paperledger.core.design.LocalHaptics
 import com.paperledger.core.design.PaperMotion
 import com.paperledger.core.design.Radius
@@ -199,6 +202,7 @@ fun LedgerSheet(
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .then(modifier)
+                    .statusBarsPadding()
                     .onSizeChanged { heightPx = it.height }
                     .graphicsLayer {
                         translationY = (1f - shown.value) * size.height + drag.value
@@ -236,7 +240,7 @@ fun LedgerSheet(
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
+                            .heightIn(min = 48.dp)
                             .then(dragModifier)
                             .padding(start = 20.dp, end = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -244,9 +248,9 @@ fun LedgerSheet(
                         if (title != null) {
                             Text(
                                 text = title,
-                                style = Type.sheetTitle,
+                                style = Type.sheetTitle.capped(),
                                 color = Ledger.Ink,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f),
                             )

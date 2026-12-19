@@ -403,7 +403,6 @@ fun DonutBreakdown(
                             AutoShrinkText(
                                 text = Money.formatRupees(slice.paise),
                                 style = legendAmountStyle,
-                                modifier = Modifier.widthIn(max = 112.dp),
                                 minScale = 0.8f,
                                 color = Ledger.Ink,
                                 fontWeight = FontWeight.SemiBold,
@@ -414,7 +413,7 @@ fun DonutBreakdown(
                         Text(
                             text = "${slice.percent}% · ${paymentCountLabel(slice.count)}",
                             style = Type.caption,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(start = 15.dp),
                         )

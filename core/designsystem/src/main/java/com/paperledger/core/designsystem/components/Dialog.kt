@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.paperledger.core.design.FocusRing
 import com.paperledger.core.design.Ledger
 import com.paperledger.core.design.LocalHaptics
 import com.paperledger.core.design.PaperMotion
@@ -229,7 +230,7 @@ private fun DialogActionButton(
     val contentColor = if (primary) Ledger.Paper else Ledger.Ink
     Box(
         modifier = modifier
-            .heightIn(min = 40.dp)
+            .heightIn(min = 48.dp)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
@@ -245,7 +246,7 @@ private fun DialogActionButton(
             )
             .clickable(
                 interactionSource = interaction,
-                indication = null,
+                indication = FocusRing,
                 role = Role.Button,
                 onClick = onClick,
             )
@@ -256,7 +257,7 @@ private fun DialogActionButton(
             text = text,
             style = Type.buttonSmall,
             color = contentColor,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
         )

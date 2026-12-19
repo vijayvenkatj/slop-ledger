@@ -8,10 +8,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,7 +35,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -46,10 +45,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.paperledger.core.design.FocusRing
 import com.paperledger.core.design.Ledger
 import com.paperledger.core.design.LocalHaptics
 import com.paperledger.core.design.PaperMotion
 import com.paperledger.core.design.Type
+import com.paperledger.core.design.capped
 import com.paperledger.core.design.tap
 import com.paperledger.core.designsystem.icons.LedgerIcon
 import com.paperledger.core.designsystem.icons.LedgerIcons
@@ -139,6 +140,7 @@ private fun BottomBarTab(
         label = "tab-dot",
     )
     val color = if (active) Ledger.Ink else Ledger.Muted
+    val labelStyle = Type.tabLabel.capped()
     Box(
         modifier = modifier
             .height(64.dp)
@@ -165,7 +167,7 @@ private fun BottomBarTab(
             Spacer(Modifier.height(2.dp))
             Text(
                 text = item.label,
-                style = Type.tabLabel,
+                style = labelStyle,
                 color = color,
                 maxLines = 1,
                 modifier = Modifier.clearAndSetSemantics {},
@@ -208,7 +210,7 @@ private fun BottomBarFab(
             .semantics { this.contentDescription = contentDescription }
             .clickable(
                 interactionSource = interaction,
-                indication = null,
+                indication = FocusRing,
                 role = Role.Button,
                 onClick = {
                     haptics.select()
@@ -282,7 +284,7 @@ private fun CircleIconButton(
             .semantics { this.contentDescription = contentDescription }
             .clickable(
                 interactionSource = interaction,
-                indication = null,
+                indication = FocusRing,
                 role = Role.Button,
                 onClick = {
                     haptics.select()
@@ -335,9 +337,9 @@ fun PageHeader(
     ) {
         Text(
             text = title,
-            style = Type.pageTitle,
+            style = Type.pageTitle.capped(),
             color = Ledger.Ink,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .weight(1f)
@@ -379,9 +381,9 @@ fun PushedTopBar(
         Spacer(Modifier.width(8.dp))
         Text(
             text = title,
-            style = Type.pushedTitle,
+            style = Type.pushedTitle.capped(),
             color = Ledger.Ink,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )

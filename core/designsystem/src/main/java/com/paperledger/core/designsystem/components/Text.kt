@@ -33,9 +33,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import com.paperledger.core.design.FocusRing
 import com.paperledger.core.design.Ledger
 import com.paperledger.core.design.LocalHaptics
 import com.paperledger.core.design.Type
+import com.paperledger.core.design.capped
 import com.paperledger.core.designsystem.icons.LedgerIcon
 import com.paperledger.core.designsystem.icons.LedgerIcons
 import java.util.Locale
@@ -72,15 +74,16 @@ fun BrandHeader(periodTag: String, modifier: Modifier = Modifier) {
         Spacer(Modifier.width(10.dp))
         Text(
             text = "Paper Ledger",
-            style = Type.wordmark,
+            style = Type.wordmark.capped(),
             color = Ledger.Ink,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
         )
-        Spacer(Modifier.weight(1f))
         Spacer(Modifier.width(12.dp))
         MonoTag(
             text = periodTag,
-            style = Type.mono.copy(letterSpacing = 0.06.em),
+            style = Type.mono.copy(letterSpacing = 0.06.em).capped(),
         )
     }
 }
@@ -117,7 +120,7 @@ fun Label(text: String, modifier: Modifier = Modifier, color: Color = Ledger.Mut
         text = text.uppercase(Locale.ROOT),
         style = Type.label.copy(color = color),
         modifier = modifier,
-        maxLines = 1,
+        maxLines = 2,
         overflow = TextOverflow.Ellipsis,
     )
 }
@@ -177,7 +180,7 @@ fun TextLink(
             .graphicsLayer { this.alpha = alpha.value }
             .clickable(
                 interactionSource = interaction,
-                indication = null,
+                indication = FocusRing,
                 enabled = enabled,
                 role = Role.Button,
                 onClick = {
@@ -192,7 +195,7 @@ fun TextLink(
             text = text,
             style = Type.link,
             color = tint,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         if (trailingChevron) {

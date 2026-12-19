@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.paperledger.core.design.FocusRing
 import com.paperledger.core.design.Ledger
 import com.paperledger.core.design.LocalHaptics
 import com.paperledger.core.design.Radius
@@ -95,7 +96,7 @@ private fun Modifier.rowInteraction(
         .graphicsLayer { this.alpha = alpha.value }
         .combinedClickable(
             interactionSource = interaction,
-            indication = null,
+            indication = FocusRing,
             enabled = enabled,
             role = Role.Button,
             onLongClick = onLongClick,
@@ -243,7 +244,7 @@ fun DetailRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 40.dp)
+            .defaultMinSize(minHeight = if (onClick != null) 48.dp else 40.dp)
             .then(interactionModifier)
             .padding(horizontal = 16.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,

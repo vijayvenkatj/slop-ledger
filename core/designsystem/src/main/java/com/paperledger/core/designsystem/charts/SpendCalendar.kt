@@ -133,7 +133,7 @@ fun SpendCalendar(
                 val cellGap = 4.dp
                 val cellWidth = ((contentWidth - cellGap * 6) / 7).coerceAtLeast(1.dp)
                 val headerHeight = 16.dp
-                val rowHeight = 44.dp
+                val rowHeight = 48.dp
                 val visualInset = 4.dp
                 val dayColumn = Column(
                     Modifier

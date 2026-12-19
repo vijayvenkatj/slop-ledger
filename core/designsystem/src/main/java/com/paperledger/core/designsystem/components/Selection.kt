@@ -51,12 +51,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.paperledger.core.design.FocusRing
 import com.paperledger.core.design.Ledger
+import com.paperledger.core.design.capped
 import com.paperledger.core.design.LocalHaptics
 import com.paperledger.core.design.PaperMotion
 import com.paperledger.core.design.Radius
@@ -74,46 +76,31 @@ data class RailAction(
 
 @Composable
 fun HeroActionStrip(actions: List<RailAction>, modifier: Modifier = Modifier) {
-    val stacked = LocalDensity.current.fontScale >= 1.5f
-    val divider = Ledger.Linen.copy(alpha = 0.15f)
-    if (stacked) {
-        Column(modifier.fillMaxWidth().background(Ledger.Ink)) {
-            actions.forEachIndexed { index, action ->
-                if (index > 0) {
-                    Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(1.dp).background(divider))
-                }
-                StripZone(action, Modifier.fillMaxWidth())
-            }
+    if (LocalDensity.current.fontScale >= 1.5f) {
+        Column(modifier.fillMaxWidth().background(Ledger.Ink).padding(vertical = 4.dp)) {
+            actions.forEach { StripZone(it, Modifier.fillMaxWidth(), 52.dp) }
         }
     } else {
-        Row(
-            modifier = modifier.fillMaxWidth().height(IntrinsicSize.Min).background(Ledger.Ink),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            actions.forEachIndexed { index, action ->
-                if (index > 0) {
-                    Box(Modifier.fillMaxHeight().padding(vertical = 18.dp).width(1.dp).background(divider))
-                }
-                StripZone(action, Modifier.weight(1f))
-            }
+        Row(modifier.fillMaxWidth().height(IntrinsicSize.Min).background(Ledger.Ink)) {
+            actions.forEach { StripZone(it, Modifier.weight(1f).fillMaxHeight(), 60.dp) }
         }
     }
 }
 
 @Composable
-private fun StripZone(action: RailAction, modifier: Modifier) {
+private fun StripZone(action: RailAction, modifier: Modifier, minHeight: Dp) {
     val haptics = LocalHaptics.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val wash by animateFloatAsState(if (pressed) 0.10f else 0f, tween(90), label = "stripWash")
     Row(
         modifier = modifier
-            .heightIn(min = 60.dp)
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button) {
+            .heightIn(min = minHeight)
+            .clickable(interactionSource = interaction, indication = FocusRing, role = Role.Button) {
                 haptics.select()
                 action.onClick()
             }
-            .padding(6.dp)
+            .padding(horizontal = 6.dp, vertical = 4.dp)
             .drawBehind {
                 drawRoundRect(
                     color = Ledger.Paper.copy(alpha = wash),
@@ -133,7 +120,7 @@ private fun StripZone(action: RailAction, modifier: Modifier) {
         Spacer(Modifier.width(8.dp))
         Text(
             text = action.label,
-            style = Type.metaStrong.copy(fontSize = 13.5.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold),
+            style = Type.railLabel,
             color = Ledger.Paper,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -179,7 +166,7 @@ fun InlinePill(
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clickable(
                 interactionSource = interaction,
-                indication = null,
+                indication = FocusRing,
                 role = Role.Button,
                 onClick = {
                     haptics.select()
@@ -256,8 +243,9 @@ fun Chip(
     modifier: Modifier = Modifier,
     small: Boolean = false,
     leadingIcon: ImageVector? = null,
-    onRemove: (() -> Unit)? = null,
     enabled: Boolean = true,
+    role: Role = Role.RadioButton,
+    actionLabel: String? = null,
 ) {
     val haptics = LocalHaptics.current
     val interaction = remember { MutableInteractionSource() }
@@ -290,15 +278,31 @@ fun Chip(
     Box(
         modifier = modifier
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-            .selectable(
-                selected = selected,
-                enabled = enabled,
-                role = Role.Checkbox,
-                interactionSource = interaction,
-                indication = null,
-                onClick = {
-                    haptics.select()
-                    onClick()
+            .then(
+                if (role == Role.Button) {
+                    Modifier.clickable(
+                        interactionSource = interaction,
+                        indication = FocusRing,
+                        enabled = enabled,
+                        onClickLabel = actionLabel,
+                        role = Role.Button,
+                        onClick = {
+                            haptics.select()
+                            onClick()
+                        },
+                    )
+                } else {
+                    Modifier.selectable(
+                        selected = selected,
+                        enabled = enabled,
+                        role = role,
+                        interactionSource = interaction,
+                        indication = FocusRing,
+                        onClick = {
+                            haptics.select()
+                            onClick()
+                        },
+                    )
                 },
             ),
         contentAlignment = Alignment.Center,
@@ -316,7 +320,7 @@ fun Chip(
                 .border(1.dp, borderColor, Radius.pill)
                 .padding(
                     start = if (small) 12.dp else 14.dp,
-                    end = if (onRemove != null) 6.dp else if (small) 12.dp else 14.dp,
+                    end = if (small) 12.dp else 14.dp,
                 ),
             contentAlignment = Alignment.Center,
         ) {
@@ -339,27 +343,6 @@ fun Chip(
                     color = contentColor,
                     maxLines = 1,
                 )
-                if (onRemove != null) {
-                    Spacer(Modifier.width(2.dp))
-                    Box(
-                        modifier = Modifier
-                            .size(24.dp)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                role = Role.Button,
-                                onClick = onRemove,
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        LedgerIcon(
-                            icon = LedgerIcons.Close,
-                            contentDescription = "Remove $text",
-                            size = 12.dp,
-                            tint = contentColor,
-                        )
-                    }
-                }
             }
         }
     }
@@ -410,7 +393,7 @@ private fun SegmentOption(
             selected = selected,
             role = Role.Tab,
             interactionSource = interaction,
-            indication = null,
+            indication = FocusRing,
             onClick = onClick,
         ),
         contentAlignment = Alignment.Center,
@@ -436,11 +419,11 @@ fun SegmentedControl(
     val haptics = LocalHaptics.current
     val shape = RoundedCornerShape(if (small) 10.dp else 14.dp)
     val thumbShape = RoundedCornerShape(if (small) 8.dp else 10.dp)
-    val trackHeight = if (small) 30.dp else 40.dp
+    val trackHeight = (if (small) 30.dp else 40.dp) * LocalDensity.current.fontScale.coerceIn(1f, 1.3f)
     val inset = if (small) 3.dp else 4.dp
     val count = options.size.coerceAtLeast(1)
     val clampedIndex = selectedIndex.coerceIn(0, count - 1)
-    val labelStyle = if (small) Type.segLabelSmall else Type.segLabel
+    val labelStyle = (if (small) Type.segLabelSmall else Type.segLabel).capped()
     val thumb = remember { Animatable(clampedIndex.toFloat()) }
     LaunchedEffect(clampedIndex) {
         thumb.animateTo(clampedIndex.toFloat(), tween(PaperMotion.SEGMENT_MS, easing = FastOutSlowInEasing))
@@ -531,7 +514,7 @@ fun LedgerToggle(
                 enabled = enabled,
                 role = Role.Switch,
                 interactionSource = interaction,
-                indication = null,
+                indication = FocusRing,
                 onValueChange = { next ->
                     haptics.toggle(next)
                     onCheckedChange(next)
@@ -617,7 +600,7 @@ private fun StepCircle(
             .semantics { this.contentDescription = contentDescription }
             .clickable(
                 interactionSource = interaction,
-                indication = null,
+                indication = FocusRing,
                 enabled = enabled,
                 role = Role.Button,
                 onClick = {
@@ -671,7 +654,7 @@ fun MonthPickerPill(
             .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             .clickable(
                 interactionSource = interaction,
-                indication = null,
+                indication = FocusRing,
                 role = Role.Button,
                 onClick = {
                     haptics.select()

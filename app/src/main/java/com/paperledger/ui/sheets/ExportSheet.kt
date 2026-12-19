@@ -418,16 +418,10 @@ private fun ExportOptionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .then(
-                if (enabled) {
-                    Modifier.tap(role = Role.Button) {
-                        haptics.select()
-                        onClick()
-                    }
-                } else {
-                    Modifier
-                },
-            )
+            .tap(enabled = enabled, role = Role.Button) {
+                haptics.select()
+                onClick()
+            }
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

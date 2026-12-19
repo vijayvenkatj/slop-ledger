@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.paperledger.core.design.FocusRing
 import com.paperledger.core.design.Ledger
 import com.paperledger.core.design.LocalHaptics
 import com.paperledger.core.design.PaperMotion
@@ -184,7 +185,7 @@ private fun LedgerButtonSurface(
             .then(if (borderColor != null) Modifier.border(1.25.dp, borderColor, Radius.button) else Modifier)
             .clickable(
                 interactionSource = interaction,
-                indication = null,
+                indication = FocusRing,
                 enabled = enabled,
                 role = Role.Button,
                 onClick = {

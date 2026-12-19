@@ -249,7 +249,8 @@ private fun CategorySheetContent(
                         error = null
                     }
                 },
-                placeholder = "Label name",
+                label = "Name",
+                placeholder = "e.g. Groceries",
                 error = error,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { submit() }),

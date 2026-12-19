@@ -32,8 +32,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.dismiss
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -46,9 +51,9 @@ import com.paperledger.core.design.SnackState
 import com.paperledger.core.design.SnackbarController
 import com.paperledger.core.design.Type
 import com.paperledger.core.design.tap
+import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 @Composable
 fun BoxScope.SnackbarHost(
@@ -57,13 +62,22 @@ fun BoxScope.SnackbarHost(
     bottomPadding: Dp = 96.dp,
 ) {
     val haptics = LocalHaptics.current
+    val accessibility = LocalAccessibilityManager.current
     val snack = controller.current
     var rendered by remember { mutableStateOf<SnackState?>(null) }
     if (snack != null) rendered = snack
     LaunchedEffect(snack?.id) {
         if (snack != null) {
             val hasAction = snack.actionLabel != null && snack.onAction != null
-            delay(if (hasAction) 4600L else 2500L)
+            val base = if (hasAction) 4600L else 2500L
+            delay(
+                accessibility?.calculateRecommendedTimeoutMillis(
+                    originalTimeoutMillis = base,
+                    containsIcons = false,
+                    containsText = true,
+                    containsControls = hasAction,
+                ) ?: base,
+            )
             if (controller.current?.id == snack.id) controller.dismiss()
         }
     }
@@ -99,6 +113,13 @@ fun BoxScope.SnackbarHost(
                     Modifier
                         .widthIn(max = 366.dp)
                         .fillMaxWidth()
+                        .semantics {
+                            liveRegion = LiveRegionMode.Polite
+                            dismiss {
+                                if (controller.current?.id == shown.id) controller.dismiss()
+                                true
+                            }
+                        }
                         .graphicsLayer { translationX = offsetX.value }
                         .pointerInput(shown.id) {
                             detectHorizontalDragGestures(

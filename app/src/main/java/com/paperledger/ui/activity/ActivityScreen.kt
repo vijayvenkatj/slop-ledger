@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -494,6 +495,8 @@ private fun MonthHeader(
                         selected = true,
                         small = true,
                         leadingIcon = LedgerIcons.Close,
+                        role = Role.Button,
+                        actionLabel = "remove filter",
                         onClick = { onClearChip(chip) },
                     )
                 }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -28,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -225,7 +227,7 @@ private fun ZeroState(
             textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(max = 280.dp),
         )
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(20.dp))
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -233,7 +235,7 @@ private fun ZeroState(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             PrimaryButton(
-                text = if (state.firstRun) "Add your first payment" else "Add payment",
+                text = "Add payment",
                 onClick = onAddPayment,
                 icon = LedgerIcons.Plus,
             )
@@ -361,16 +363,18 @@ private fun DayByDayCard(
                 .fillMaxWidth()
                 .padding(start = 18.dp, top = 15.dp, end = 18.dp, bottom = 13.dp),
         ) {
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
+                itemVerticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
                     text = "Day by day",
                     style = Type.cardTitle,
                     color = Ledger.Ink,
                     maxLines = 1,
+                    modifier = Modifier.padding(end = 12.dp),
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -447,6 +451,8 @@ private fun AgainRow(
                     selected = false,
                     small = true,
                     leadingIcon = LedgerIcons.Plus,
+                    role = Role.Button,
+                    actionLabel = "add again",
                     onClick = { onRepeat(repeat.txnId) },
                 )
             }

@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.paperledger.core.design.FocusRing
 import com.paperledger.core.design.Ledger
 import com.paperledger.core.design.LocalHaptics
 import com.paperledger.core.design.PaperMotion
@@ -203,7 +204,7 @@ private fun KeyCell(
             .semantics { contentDescription = description }
             .combinedClickable(
                 interactionSource = interaction,
-                indication = null,
+                indication = FocusRing,
                 role = Role.Button,
                 onLongClickLabel = longClickLabel,
                 onLongClick = onLongClick,

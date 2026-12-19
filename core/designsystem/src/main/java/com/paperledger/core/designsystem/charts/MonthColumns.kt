@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,10 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
@@ -167,15 +163,19 @@ fun MonthColumns(
                     .fillMaxWidth()
                     .then(gestureModifier)
                     .semantics {
-                        contentDescription = summary
-                        if (activeSelected != null && onOpenMonth != null) {
-                            customActions = listOf(
-                                CustomAccessibilityAction("Open ${Dates.monthName(activeSelected)}") {
-                                    onOpenMonth(activeSelected)
-                                    true
-                                },
-                            )
-                        }
+                        chartStepper(
+                            summary = summary,
+                            unit = "month",
+                            available = elapsed,
+                            selected = activeSelected,
+                            selectedDescription = activeSelected?.let { month ->
+                                "${Dates.monthName(month)}, " +
+                                    tooltipValueLabel(values.getOrElse(month - 1) { 0L }, counts.getOrElse(month - 1) { 0 })
+                            },
+                            onSelect = onSelectMonth,
+                            openLabel = activeSelected?.let { "Open ${Dates.monthName(it)}" },
+                            onOpen = onOpenMonth,
+                        )
                     }
                 Column(chartModifier) {
                     Box(

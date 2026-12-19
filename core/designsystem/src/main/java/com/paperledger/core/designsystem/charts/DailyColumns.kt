@@ -31,10 +31,8 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -48,11 +46,12 @@ import com.paperledger.core.design.PaperMotion
 import com.paperledger.core.design.Type
 import com.paperledger.core.money.Money
 import java.time.LocalDate
-import java.time.format.TextStyle as JavaTextStyle
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
+
+import java.time.format.TextStyle as JavaTextStyle
 
 @Composable
 fun DailyColumns(
@@ -186,13 +185,21 @@ fun DailyColumns(
                     .fillMaxWidth()
                     .then(gestureModifier)
                     .semantics {
-                        contentDescription = summary
-                        if (activeSelected != null && onOpenDay != null) {
-                            customActions = listOf(
-                                CustomAccessibilityAction("Open day $activeSelected") {
-                                    onOpenDay(activeSelected)
-                                    true
+                        if (compact) {
+                            contentDescription = summary
+                        } else {
+                            chartStepper(
+                                summary = summary,
+                                unit = "day",
+                                available = elapsedDays.coerceAtMost(dayCount),
+                                selected = activeSelected,
+                                selectedDescription = activeSelected?.let { day ->
+                                    "$day ${Dates.monthName(month)}, " +
+                                        tooltipValueLabel(dailyTotals.getOrElse(day - 1) { 0L }, dailyCounts.getOrElse(day - 1) { 0 })
                                 },
+                                onSelect = onSelectDay,
+                                openLabel = activeSelected?.let { "Open day $it" },
+                                onOpen = onOpenDay,
                             )
                         }
                     }

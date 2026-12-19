@@ -75,7 +75,7 @@ private fun HeroAmountText(
     val maxFont = if (style.fontSize.isSp) style.fontSize else 52.sp
     val autoSize = remember(maxFont) {
         TextAutoSize.StepBased(
-            minFontSize = (maxFont.value * 0.72f).sp,
+            minFontSize = (maxFont.value * 0.4f).sp,
             maxFontSize = maxFont,
             stepSize = 1.sp,
         )

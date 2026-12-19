@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -199,7 +200,7 @@ fun WhenPickerSheet(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(44.dp),
+                                    .height(48.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 if (day in 1..length) {
@@ -216,7 +217,7 @@ fun WhenPickerSheet(
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(44.dp)
+                                            .height(48.dp)
                                             .semantics {
                                                 selected = isSelected
                                                 contentDescription = cellLabel
@@ -414,7 +415,7 @@ private fun Stepper(
                 style = Type.cardTitle.copy(fontSize = 16.sp, lineHeight = 20.sp),
                 color = Ledger.Ink,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.width(44.dp),
+                modifier = Modifier.widthIn(min = 44.dp),
                 maxLines = 1,
                 softWrap = false,
             )

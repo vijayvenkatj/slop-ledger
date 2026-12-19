@@ -185,7 +185,8 @@ private fun RuleSheetContent(
                     onValueChange = { value ->
                         if (value.length <= 60) merchant = value.replace("\n", " ")
                     },
-                    placeholder = "Merchant name (e.g. Swiggy)",
+                    label = "Merchant",
+                    placeholder = "e.g. Swiggy",
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { submit() }),
                 )

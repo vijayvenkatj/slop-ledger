@@ -122,6 +122,7 @@ object Type {
     val monoSmall = mono(FontWeight.Medium, 9.5f, 12f, 0.015.em).copy(color = Ledger.Muted)
     val link = sans(FontWeight.SemiBold, 13.5f, 18f)
     val button = sans(FontWeight.SemiBold, 15f, 20f, (-0.005).em)
+    val railLabel = sans(FontWeight.SemiBold, 13.5f, 18f)
     val buttonSmall = sans(FontWeight.SemiBold, 13f, 17f)
     val pillLabel = sans(FontWeight.SemiBold, 12f, 14f)
     val pillLabelSmall = sans(FontWeight.SemiBold, 11f, 13f)

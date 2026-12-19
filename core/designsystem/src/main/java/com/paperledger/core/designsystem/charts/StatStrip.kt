@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -73,40 +74,44 @@ fun StatStrip(
             .border(1.dp, Ledger.CardEdge, Radius.card)
             .padding(start = 6.dp, end = 6.dp, top = 14.dp, bottom = 13.dp),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top,
-        ) {
-            StatStripCell(
-                label = "Daily average",
-                value = averageValue,
-                cap = null,
-                showDivider = true,
-                labelStyle = labelStyle,
-                valueStyle = valueStyle,
-                capStyle = capStyle,
-                modifier = Modifier.weight(1f),
-            )
-            StatStripCell(
-                label = "No-spend days",
-                value = noSpendValue,
-                cap = noSpendCap,
-                showDivider = true,
-                labelStyle = labelStyle,
-                valueStyle = valueStyle,
-                capStyle = capStyle,
-                modifier = Modifier.weight(1f),
-            )
-            StatStripCell(
-                label = "Heaviest day",
-                value = heaviestValue,
-                cap = heaviestCap,
-                showDivider = false,
-                labelStyle = labelStyle,
-                valueStyle = valueStyle,
-                capStyle = capStyle,
-                modifier = Modifier.weight(1f),
-            )
+        val cells = listOf(
+            Triple("Daily average", averageValue, null),
+            Triple("No-spend days", noSpendValue, noSpendCap),
+            Triple("Heaviest day", heaviestValue, heaviestCap),
+        )
+        if (LocalDensity.current.fontScale >= 1.5f) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                cells.forEach { (label, value, cap) ->
+                    StatStripCell(
+                        label = label,
+                        value = value,
+                        cap = cap,
+                        showDivider = false,
+                        labelStyle = labelStyle,
+                        valueStyle = valueStyle,
+                        capStyle = capStyle,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top,
+            ) {
+                cells.forEachIndexed { index, (label, value, cap) ->
+                    StatStripCell(
+                        label = label,
+                        value = value,
+                        cap = cap,
+                        showDivider = index < cells.lastIndex,
+                        labelStyle = labelStyle,
+                        valueStyle = valueStyle,
+                        capStyle = capStyle,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
         }
     }
 }
@@ -140,7 +145,7 @@ private fun StatStripCell(
         Text(
             text = label,
             style = labelStyle,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.height(4.dp))
@@ -254,21 +259,21 @@ fun StatGrid(
                                 Text(
                                     text = cell.label,
                                     style = labelStyle,
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Spacer(Modifier.height(3.dp))
                                 Text(
                                     text = cell.value,
                                     style = valueStyle,
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Spacer(Modifier.height(1.dp))
                                 Text(
                                     text = cell.detail,
                                     style = detailStyle,
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }

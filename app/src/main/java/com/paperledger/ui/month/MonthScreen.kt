@@ -4,9 +4,11 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -203,7 +206,8 @@ private fun MonthContent(
                     modifier = Modifier.padding(top = 12.dp),
                     onHeaderTap = { selectedDayRaw = 0 },
                     trailing = {
-                        Box(Modifier.width(158.dp)) {
+                        val segmentWidth = if (LocalDensity.current.fontScale >= 1.5f) Modifier.fillMaxWidth() else Modifier.width(158.dp)
+                        Box(segmentWidth) {
                             SegmentedControl(
                                 options = listOf("Columns", "Calendar"),
                                 selectedIndex = if (calendarMode) 1 else 0,
@@ -215,7 +219,7 @@ private fun MonthContent(
                                     }
                                 },
                                 small = true,
-                                modifier = Modifier.width(158.dp),
+                                modifier = segmentWidth,
                             )
                         }
                     },
@@ -446,15 +450,18 @@ private fun ChartCardFrame(
     trailing: @Composable () -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val stacked = LocalDensity.current.fontScale >= 1.5f
     SurfaceCard(
         modifier = modifier.fillMaxWidth(),
         padding = 0.dp,
     ) {
-        Row(
+        FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 18.dp, end = 18.dp, top = 15.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            maxItemsInEachRow = if (stacked) 1 else 3,
+            itemVerticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Box(
                 modifier = Modifier
@@ -475,11 +482,13 @@ private fun ChartCardFrame(
                     text = title,
                     style = Type.cardTitle,
                     color = Ledger.Ink,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Spacer(Modifier.width(10.dp))
+            if (!stacked) {
+                Spacer(Modifier.width(10.dp))
+            }
             trailing()
         }
         Spacer(Modifier.height(14.dp))

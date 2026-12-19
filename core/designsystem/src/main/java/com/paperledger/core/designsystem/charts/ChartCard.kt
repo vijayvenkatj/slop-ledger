@@ -7,10 +7,10 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -39,11 +39,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -60,6 +65,7 @@ import com.paperledger.core.design.Ledger
 import com.paperledger.core.design.PaperMotion
 import com.paperledger.core.design.Radius
 import com.paperledger.core.design.Type
+import com.paperledger.core.design.capped
 import com.paperledger.core.design.tap
 import kotlin.math.roundToInt
 
@@ -87,7 +93,7 @@ fun ChartCard(
                 text = title,
                 style = Type.cardTitle,
                 modifier = Modifier.weight(1f),
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             if (trailing != null) {
@@ -309,15 +315,7 @@ fun ChartTooltip(
 }
 
 @Composable
-internal fun cappedChartStyle(style: TextStyle, maxScale: Float = 1.3f): TextStyle {
-    val fontScale = LocalDensity.current.fontScale
-    if (fontScale <= maxScale) return style
-    val factor = maxScale / fontScale
-    return style.copy(
-        fontSize = (style.fontSize.value * factor).sp,
-        lineHeight = (style.lineHeight.value * factor).sp,
-    )
-}
+internal fun cappedChartStyle(style: TextStyle, maxScale: Float = 1.3f): TextStyle = style.capped(maxScale)
 
 @Composable
 internal fun AutoShrinkText(
@@ -453,5 +451,51 @@ internal fun ChartLegendGrid(
                 index += 2
             }
         }
+    }
+}
+
+internal fun SemanticsPropertyReceiver.chartStepper(
+    summary: String,
+    unit: String,
+    available: Int,
+    selected: Int?,
+    selectedDescription: String?,
+    onSelect: (Int) -> Unit,
+    openLabel: String?,
+    onOpen: ((Int) -> Unit)?,
+) {
+    contentDescription = summary
+    if (selectedDescription != null) {
+        stateDescription = selectedDescription
+    }
+    liveRegion = LiveRegionMode.Polite
+    val actions = buildList {
+        if (available > 0) {
+            add(
+                CustomAccessibilityAction("Next $unit") {
+                    val next = (selected ?: 0) + 1
+                    if (next <= available) onSelect(next)
+                    next <= available
+                },
+            )
+            add(
+                CustomAccessibilityAction("Previous $unit") {
+                    val previous = (selected ?: (available + 1)) - 1
+                    if (previous >= 1) onSelect(previous)
+                    previous >= 1
+                },
+            )
+        }
+        if (selected != null && onOpen != null && openLabel != null) {
+            add(
+                CustomAccessibilityAction(openLabel) {
+                    onOpen(selected)
+                    true
+                },
+            )
+        }
+    }
+    if (actions.isNotEmpty()) {
+        customActions = actions
     }
 }

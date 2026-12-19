@@ -140,7 +140,8 @@ fun NoteSheet(
                     if (incoming.length <= 200) draft = incoming.replace("\n", " ")
                 },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = "Add a note (optional)",
+                label = "Note",
+                placeholder = "Optional",
                 singleLine = false,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { save() }),
