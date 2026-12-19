@@ -1,0 +1,220 @@
+{
+    "format": "paper-ledger-snapshot",
+    "formatVersion": 1,
+    "schemaVersion": 1,
+    "exportedAt": "2026-12-21T13:30:00+05:30",
+    "checksum": "sha256:1e7afd52c3cb05a91fae5a3580d895b417b3b2e86d2584659eb7676b928632ca",
+    "data": {
+        "categories": [
+            {
+                "id": "cat_expense_food",
+                "name": "Food",
+                "type": "expense",
+                "isSeed": true,
+                "sortOrder": 0
+            },
+            {
+                "id": "cat_expense_groceries",
+                "name": "Groceries",
+                "type": "expense",
+                "isSeed": true,
+                "sortOrder": 1
+            },
+            {
+                "id": "cat_expense_transport",
+                "name": "Transport",
+                "type": "expense",
+                "isSeed": true,
+                "sortOrder": 2
+            },
+            {
+                "id": "cat_expense_bills",
+                "name": "Bills",
+                "type": "expense",
+                "isSeed": true,
+                "sortOrder": 3
+            },
+            {
+                "id": "cat_expense_shopping",
+                "name": "Shopping",
+                "type": "expense",
+                "isSeed": true,
+                "sortOrder": 4
+            },
+            {
+                "id": "cat_expense_health",
+                "name": "Health",
+                "type": "expense",
+                "isSeed": true,
+                "sortOrder": 5
+            },
+            {
+                "id": "cat_expense_fun",
+                "name": "Fun",
+                "type": "expense",
+                "isSeed": true,
+                "sortOrder": 6
+            },
+            {
+                "id": "cat_expense_family",
+                "name": "Family",
+                "type": "expense",
+                "isSeed": true,
+                "sortOrder": 7
+            },
+            {
+                "id": "cat_expense_other",
+                "name": "Other",
+                "type": "expense",
+                "isSeed": true,
+                "sortOrder": 8
+            },
+            {
+                "id": "cat_income_salary",
+                "name": "Salary",
+                "type": "income",
+                "isSeed": true,
+                "sortOrder": 0
+            },
+            {
+                "id": "cat_income_refund",
+                "name": "Refund",
+                "type": "income",
+                "isSeed": true,
+                "sortOrder": 1
+            },
+            {
+                "id": "cat_income_other",
+                "name": "Other",
+                "type": "income",
+                "isSeed": true,
+                "sortOrder": 2
+            },
+            {
+                "id": "cat_custom_pets",
+                "name": "Pets",
+                "type": "expense",
+                "isSeed": false,
+                "sortOrder": 9
+            }
+        ],
+        "transactions": [
+            {
+                "id": "t1",
+                "type": "expense",
+                "amountPaise": 45000,
+                "merchant": "Blue Tokai",
+                "categoryId": "cat_expense_food",
+                "note": "Flat white, \"double\"",
+                "timestamp": 1797400000000,
+                "autopayId": null,
+                "source": "manual"
+            },
+            {
+                "id": "t2",
+                "type": "expense",
+                "amountPaise": 129900,
+                "merchant": "Airtel",
+                "categoryId": "cat_expense_bills",
+                "note": "",
+                "timestamp": 1797500000000,
+                "autopayId": "a1",
+                "source": "autopay"
+            },
+            {
+                "id": "t3",
+                "type": "income",
+                "amountPaise": 12000000,
+                "merchant": "Acme Payroll",
+                "categoryId": "cat_income_salary",
+                "note": "December",
+                "timestamp": 1797600000000,
+                "autopayId": "a2",
+                "source": "autopay"
+            },
+            {
+                "id": "t4",
+                "type": "expense",
+                "amountPaise": 12345,
+                "merchant": "Vet, Indiranagar",
+                "categoryId": "cat_custom_pets",
+                "note": "line1\nline2",
+                "timestamp": 1797700000000,
+                "autopayId": null,
+                "source": "csv"
+            }
+        ],
+        "autopays": [
+            {
+                "id": "a1",
+                "name": "Airtel",
+                "amountPaise": 129900,
+                "categoryId": "cat_expense_bills",
+                "billingDay": 5,
+                "nextDueEpochDay": 20823,
+                "paused": false,
+                "reminderEnabled": true,
+                "lastPaidAt": 1797500000000,
+                "type": "expense",
+                "intervalMonths": 1,
+                "completedAt": null
+            },
+            {
+                "id": "a2",
+                "name": "Salary",
+                "amountPaise": 12000000,
+                "categoryId": "cat_income_salary",
+                "billingDay": 1,
+                "nextDueEpochDay": 20819,
+                "paused": false,
+                "reminderEnabled": false,
+                "lastPaidAt": 1797600000000,
+                "type": "income",
+                "intervalMonths": 1,
+                "completedAt": null
+            },
+            {
+                "id": "a3",
+                "name": "Insurance",
+                "amountPaise": 2400000,
+                "categoryId": "cat_expense_health",
+                "billingDay": 12,
+                "nextDueEpochDay": 20891,
+                "paused": true,
+                "reminderEnabled": true,
+                "lastPaidAt": null,
+                "type": "expense",
+                "intervalMonths": 3,
+                "completedAt": null
+            },
+            {
+                "id": "a4",
+                "name": "Car service",
+                "amountPaise": 850000,
+                "categoryId": "cat_expense_transport",
+                "billingDay": 20,
+                "nextDueEpochDay": 20808,
+                "paused": false,
+                "reminderEnabled": true,
+                "lastPaidAt": 1797700000000,
+                "type": "expense",
+                "intervalMonths": 0,
+                "completedAt": 1797700000000
+            }
+        ],
+        "merchantRules": [
+            {
+                "merchantKey": "blue tokai",
+                "merchantDisplay": "Blue Tokai",
+                "categoryId": "cat_expense_food"
+            }
+        ],
+        "settings": {
+            "monthlyBudgetPaise": 4000000,
+            "monthlySavingsTargetPaise": 5000000,
+            "categoryBudgets": {
+                "cat_expense_food": 800000
+            }
+        }
+    }
+}
