@@ -1,16 +1,18 @@
 package com.paperledger.ui.sheets
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,114 +20,161 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.paperledger.core.design.InkButton
-import com.paperledger.core.design.Label
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.paperledger.app.LedgerActions
+import com.paperledger.app.LedgerStore
 import com.paperledger.core.design.Ledger
-import com.paperledger.core.design.LedgerSheet
 import com.paperledger.core.design.Type
+import com.paperledger.core.designsystem.components.LedgerSheet
+import com.paperledger.core.designsystem.components.LedgerTextField
+import com.paperledger.core.designsystem.components.PrimaryButton
+import com.paperledger.core.designsystem.components.TextLink
 import com.paperledger.core.model.LedgerSnapshot
 import com.paperledger.core.model.displayName
-import com.paperledger.app.LedgerActions
+import com.paperledger.ui.ledgerViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 
-/** Small sheet for editing a payment's note from the Receipt. */
+@Immutable
+data class NoteSheetUiState(
+    val exists: Boolean,
+    val displayName: String,
+    val note: String,
+)
+
+class NoteSheetViewModel(
+    store: LedgerStore,
+    private val actions: LedgerActions,
+    private val txnId: String,
+) : ViewModel() {
+
+    val state: StateFlow<NoteSheetUiState?> =
+        store.snapshot
+            .filterNotNull()
+            .map { snapshot -> noteSheetUiState(snapshot, txnId) }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun updateNote(note: String) {
+        actions.updateNote(txnId, note)
+    }
+}
+
+private fun noteSheetUiState(snapshot: LedgerSnapshot, txnId: String): NoteSheetUiState {
+    val txn = snapshot.transactions.firstOrNull { it.id == txnId }
+        ?: return NoteSheetUiState(exists = false, displayName = "", note = "")
+    return NoteSheetUiState(
+        exists = true,
+        displayName = txn.displayName(snapshot.categories),
+        note = txn.note,
+    )
+}
+
 @Composable
 fun NoteSheet(
-    vm: LedgerActions,
-    snapshot: LedgerSnapshot,
     txnId: String,
     onClose: () -> Unit,
     closeSignal: Int = 0,
     onDismissed: () -> Unit = onClose,
 ) {
-    val txn = snapshot.transactions.firstOrNull { it.id == txnId }
-    if (txn == null) {
-        LaunchedEffect(Unit) { onClose() }
-        return
+    val viewModel = ledgerViewModel(key = "note-sheet-$txnId") { container ->
+        NoteSheetViewModel(container.store, container.actions, txnId)
     }
-    var draft by remember { mutableStateOf(txn.note) }
-    val focusRequester = remember { FocusRequester() }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val current = state ?: return
+    LaunchedEffect(current.exists) {
+        if (!current.exists) onClose()
+    }
+    if (!current.exists) return
+    var draft by remember { mutableStateOf(current.note) }
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
+    val trimmed = draft.trim()
+    val hadNote = current.note.isNotBlank()
 
     fun save() {
         keyboard?.hide()
         focusManager.clearFocus()
-        vm.updateNote(txn.id, draft)
+        viewModel.updateNote(draft)
         onClose()
     }
 
     LaunchedEffect(Unit) {
         delay(220)
-        runCatching { focusRequester.requestFocus() }
+        runCatching { focusManager.moveFocus(FocusDirection.Down) }
         keyboard?.show()
     }
 
-    LedgerSheet(onDismissRequest = onDismissed, closeSignal = closeSignal) {
-        Label("Note", Modifier.padding(top = 2.dp))
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = txn.displayName(snapshot.categories),
-            style = Type.serifTitleSheet,
-            modifier = Modifier.padding(bottom = 14.dp),
-        )
-        Column(Modifier.fillMaxWidth()) {
-            BasicTextField(
+    LedgerSheet(
+        onDismissRequest = onDismissed,
+        closeSignal = closeSignal,
+        title = "Note",
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Text(
+                text = current.displayName,
+                style = Type.meta,
+                color = Ledger.Muted,
+                modifier = Modifier.padding(bottom = 10.dp),
+            )
+            LedgerTextField(
                 value = draft,
-                onValueChange = { if (it.length <= 200) draft = it.replace("\n", " ") },
-                singleLine = true,
-                textStyle = TextStyle(
-                    fontFamily = com.paperledger.core.design.SansFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 15.sp,
-                    color = Ledger.Ink,
-                ),
-                cursorBrush = SolidColor(Ledger.Accent),
+                onValueChange = { incoming ->
+                    if (incoming.length <= 200) draft = incoming.replace("\n", " ")
+                },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = "Add a note (optional)",
+                singleLine = false,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { save() }),
-                modifier = Modifier.fillMaxWidth().focusRequester(focusRequester).padding(vertical = 6.dp),
-                decorationBox = { inner ->
-                    Box(contentAlignment = Alignment.CenterStart) {
-                        if (draft.isEmpty()) {
-                            Text(
-                                "Add a note (optional)",
-                                style = Type.caption.copy(fontSize = 14.sp),
-                            )
-                        }
-                        inner()
-                    }
-                },
             )
-            Spacer(Modifier.height(4.dp))
-            com.paperledger.core.design.Hairline()
+            Spacer(Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = when {
+                        trimmed.isEmpty() && hadNote -> "Saving with an empty note removes it."
+                        trimmed.isEmpty() -> "Optional — a few words to remember this by."
+                        else -> "${draft.length}/200"
+                    },
+                    style = Type.caption,
+                    color = Ledger.Muted,
+                    modifier = Modifier.weight(1f),
+                )
+                if (draft.isNotEmpty()) {
+                    TextLink(
+                        text = "Clear",
+                        onClick = { draft = "" },
+                        destructive = true,
+                    )
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            PrimaryButton(
+                text = if (trimmed.isEmpty() && hadNote) "Remove note" else "Save note",
+                onClick = { save() },
+                enabled = trimmed.isNotEmpty() || hadNote || draft != current.note,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
-        val trimmed = draft.trim()
-        val hadNote = txn.note.isNotBlank()
-        Text(
-            text = when {
-                trimmed.isEmpty() && hadNote -> "Saving with an empty note removes it."
-                trimmed.isEmpty() -> "Optional — a few words to remember this by."
-                else -> "${draft.length}/200"
-            },
-            style = Type.caption,
-            modifier = Modifier.padding(top = 8.dp),
-        )
-        InkButton(
-            text = if (trimmed.isEmpty() && hadNote) "Remove note" else "Save note",
-            enabled = trimmed.isNotEmpty() || hadNote || draft != txn.note,
-            height = 52.dp,
-            modifier = Modifier.padding(top = 16.dp),
-            onClick = { save() },
-        )
     }
 }
