@@ -42,10 +42,10 @@ import com.paperledger.core.design.PaperMotion
 import com.paperledger.core.design.SnackbarHost
 import com.paperledger.core.model.LedgerSnapshot
 import com.paperledger.core.reminders.Notifications
+import com.paperledger.ui.activity.ActivityScreen
 import com.paperledger.ui.autopay.AutopayScreen
+import com.paperledger.ui.home.HomeScreen
 import com.paperledger.ui.receipt.ReceiptScreen
-import com.paperledger.ui.screens.ActivityScreen
-import com.paperledger.ui.screens.HomeScreen
 import com.paperledger.ui.screens.MonthScreen
 import com.paperledger.ui.settings.BudgetsScreen
 import com.paperledger.ui.settings.CategoriesScreen
@@ -222,30 +222,10 @@ fun LedgerApp(
                     predictivePopExitTransition = { _ -> popExitMotion() },
                 ) {
                     composable(Routes.HOME) {
-                        HomeScreen(
-                            snapshot = snapshot,
-                            onTab = onTab,
-                            onAdd = openAdd,
-                            onOpenMonth = { y, m -> navController.navigate(Routes.month(y, m)) },
-                            onOpenReceipt = { id -> navController.navigate(Routes.receipt(id)) },
-                            onEditAutopay = { id -> sheets.openEditAutopay(id) },
-                            onMarkPaid = { id -> sheets.openMarkPaid(id) },
-                            onRepeat = { id -> sheets.openRepeatPayment(id) },
-                            onOpenBudget = { id -> sheets.openBudget(id) },
-                            settings = settings,
-                        )
+                        HomeScreen()
                     }
                     composable(Routes.ACTIVITY) {
-                        ActivityScreen(
-                            snapshot = snapshot,
-                            onTab = onTab,
-                            onAdd = openAdd,
-                            onOpenReceipt = { id -> navController.navigate(Routes.receipt(id)) },
-                            focusCategoryId = navigator.pendingActivityFocus?.categoryId,
-                            focusMonthInt = navigator.pendingActivityFocus?.monthIndex,
-                            focusDayEpoch = navigator.pendingActivityFocus?.dayEpoch,
-                            onFocusConsumed = navigator::consumeActivityFocus,
-                        )
+                        ActivityScreen()
                     }
                     composable(Routes.AUTOPAY) {
                         AutopayScreen()
@@ -364,7 +344,14 @@ private fun SheetHost(
     // A new sheet is fresh state: close signals from the previous sheet must never leak into it.
     androidx.compose.runtime.key(sheet, token) {
         when (sheet) {
-            is Sheet.AddPayment -> AddPaymentSheet(vm, snapshot, sheet.editId, sheet.repeatFrom, onClose = close, closeSignal = signal, onDismissed = dismissed)
+            is Sheet.AddPayment -> AddPaymentSheet(
+                editId = sheet.editId,
+                repeatFrom = sheet.repeatFrom,
+                initialType = sheet.initialType,
+                onClose = close,
+                closeSignal = signal,
+                onDismissed = dismissed,
+            )
             is Sheet.AddAutopay -> AutopaySheet(
                 sheet.editId, sheet.initialType,
                 onClose = close, closeSignal = signal, onDismissed = dismissed,

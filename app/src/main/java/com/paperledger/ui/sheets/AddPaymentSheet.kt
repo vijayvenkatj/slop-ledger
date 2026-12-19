@@ -4,33 +4,30 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,127 +41,289 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.paperledger.app.LedgerActions
+import com.paperledger.app.LedgerStore
+import com.paperledger.app.TodayClock
 import com.paperledger.core.date.Dates
-import com.paperledger.core.design.BackspaceIcon
-import com.paperledger.core.design.Chip
-import com.paperledger.core.design.Hairline
-import com.paperledger.core.design.InkButton
 import com.paperledger.core.design.Ledger
-import com.paperledger.core.design.LedgerSheet
 import com.paperledger.core.design.LocalHaptics
-import com.paperledger.core.design.LocalToday
-import com.paperledger.core.design.RememberedCaption
-import com.paperledger.core.design.SansFamily
-import com.paperledger.core.design.SerifDisplayFamily
-import com.paperledger.core.design.SerifFamily
+import com.paperledger.core.design.Radius
 import com.paperledger.core.design.Type
-import com.paperledger.core.design.tap
+import com.paperledger.core.designsystem.components.AmountField
+import com.paperledger.core.designsystem.components.Chip
+import com.paperledger.core.designsystem.components.ChipPicker
+import com.paperledger.core.designsystem.components.Keypad
+import com.paperledger.core.designsystem.components.LedgerSheet
+import com.paperledger.core.designsystem.components.MetaField
+import com.paperledger.core.designsystem.components.NoteChip
+import com.paperledger.core.designsystem.components.PrimaryButton
+import com.paperledger.core.designsystem.components.SegmentedControl
+import com.paperledger.core.designsystem.icons.LedgerIcons
+import com.paperledger.core.designsystem.icons.LedgerIcon
 import com.paperledger.core.domain.Categories
-import com.paperledger.core.model.Category
 import com.paperledger.core.model.LedgerSnapshot
-import com.paperledger.core.model.MerchantRule
-import com.paperledger.core.model.Txn
 import com.paperledger.core.model.TxnType
 import com.paperledger.core.model.merchantKey
 import com.paperledger.core.money.Money
-import com.paperledger.app.LedgerActions
+import com.paperledger.ui.ledgerViewModel
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import com.paperledger.core.design.SegmentedControl
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
 
-/** Category pre-guess: merchant rule when one matches the type, otherwise "Other". */
-fun guessCategory(merchant: String, type: TxnType, rules: List<MerchantRule>, categories: List<Category>): String {
-    val key = merchantKey(merchant)
-    if (key.isEmpty()) return Categories.otherFor(type)
-    val rule = rules.firstOrNull { it.merchantKey == key } ?: return Categories.otherFor(type)
-    val match = categories.firstOrNull { it.id == rule.categoryId && it.type == type }
-    return match?.id ?: Categories.otherFor(type)
+@Immutable
+data class AddPaymentCategory(
+    val id: String,
+    val name: String,
+)
+
+@Immutable
+data class AddPaymentRule(
+    val merchantKey: String,
+    val categoryId: String,
+)
+
+@Immutable
+data class AddPaymentUiState(
+    val missing: Boolean,
+    val editing: Boolean,
+    val startType: TxnType,
+    val startRaw: String,
+    val startMerchant: String,
+    val startCategoryId: String,
+    val startNote: String,
+    val editingTimestamp: Long?,
+    val today: LocalDate,
+    val zone: ZoneId,
+    val expenseCategories: List<AddPaymentCategory>,
+    val incomeCategories: List<AddPaymentCategory>,
+    val rules: List<AddPaymentRule>,
+    val pastMerchants: List<String>,
+) {
+    fun categoriesFor(type: TxnType): List<AddPaymentCategory> =
+        if (type == TxnType.EXPENSE) expenseCategories else incomeCategories
+
+    fun categoryName(id: String): String =
+        (expenseCategories + incomeCategories).firstOrNull { it.id == id }?.name ?: "Other"
+
+    private fun ruleCategoryId(merchant: String, type: TxnType): String? {
+        val key = merchantKey(merchant)
+        if (key.isEmpty()) return null
+        val rule = rules.firstOrNull { it.merchantKey == key } ?: return null
+        return categoriesFor(type).firstOrNull { it.id == rule.categoryId }?.id
+    }
+
+    fun guessCategory(merchant: String, type: TxnType): String =
+        ruleCategoryId(merchant, type) ?: Categories.otherFor(type)
+
+    fun rememberedCategoryId(merchant: String, type: TxnType): String? =
+        ruleCategoryId(merchant, type)
+
+    fun willRemember(merchant: String, type: TxnType, categoryId: String): Boolean =
+        merchant.isNotBlank() &&
+            (ruleCategoryId(merchant, type) != null || categoryId != Categories.otherFor(type))
+
+    fun rememberedCaption(merchant: String, type: TxnType, categoryId: String): String? {
+        if (!willRemember(merchant, type, categoryId)) return null
+        val clean = merchant.trim()
+        val name = categoryName(categoryId)
+        val ruleId = ruleCategoryId(clean, type)
+        return if (ruleId != null && ruleId == categoryId) {
+            "Remembered · $clean is saved as $name"
+        } else {
+            "$clean goes under $name next time."
+        }
+    }
 }
 
-/** Categories of one type, with "Other" always last. */
-fun categoriesOfType(categories: List<Category>, type: TxnType): List<Category> =
-    categories.filter { it.type == type }
-        .sortedWith(compareBy({ it.id == Categories.otherFor(type) }, { it.sortOrder }))
-
-/**
- * Which line of the sheet is currently holding the keyboard. At most one at a time, so the
- * keypad always yields to the system keyboard in the same predictable way.
- */
-private enum class PaymentEditor { AMOUNT, NOTE, MERCHANT }
-
-/**
- * The Add / Edit payment sheet, winner of the "amount first" idea but calmer.
- *
- * Reading order is the order of importance:
- *   1. amount (the hero, with the custom keypad underneath),
- *   2. **note** — a real, always-visible line right under the amount, editable in place,
- *   3. label chips (with the remembered caption in a fixed slot so it never shifts the page),
- *   4. merchant and date as a quiet meta line.
- *
- * The amount can be entered two ways: the custom keypad, or — by tapping the figure or its
- * caret — the system number keyboard right in place (the keypad gives way to it). Every
- * editable line lives in a fixed-height slot: opening an editor swaps the text inside the slot,
- * suggestions sit in their own fixed-height horizontal strip, and the remembered caption fades
- * into a reserved slot. Nothing below the line being edited moves while you type.
- */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
-@Composable
-fun AddPaymentSheet(
-    vm: LedgerActions,
+internal fun addPaymentUiState(
     snapshot: LedgerSnapshot,
     editId: String?,
-    repeatFrom: String? = null,
+    repeatFrom: String?,
+    initialType: TxnType,
+    today: LocalDate,
+    zone: ZoneId,
+): AddPaymentUiState {
+    val editing = editId?.let { id -> snapshot.transactions.firstOrNull { it.id == id } }
+    if (editId != null && editing == null) {
+        return AddPaymentUiState(
+            missing = true,
+            editing = false,
+            startType = initialType,
+            startRaw = "",
+            startMerchant = "",
+            startCategoryId = Categories.otherFor(initialType),
+            startNote = "",
+            editingTimestamp = null,
+            today = today,
+            zone = zone,
+            expenseCategories = emptyList(),
+            incomeCategories = emptyList(),
+            rules = emptyList(),
+            pastMerchants = emptyList(),
+        )
+    }
+    val repeated = repeatFrom?.let { id -> snapshot.transactions.firstOrNull { it.id == id } }
+    val source = editing ?: repeated
+    val startType = source?.type ?: initialType
+    val expenseCategories = snapshot.categories
+        .filter { it.type == TxnType.EXPENSE }
+        .sortedWith(compareBy({ it.id == Categories.otherFor(TxnType.EXPENSE) }, { it.sortOrder }))
+        .map { AddPaymentCategory(it.id, it.name) }
+    val incomeCategories = snapshot.categories
+        .filter { it.type == TxnType.INCOME }
+        .sortedWith(compareBy({ it.id == Categories.otherFor(TxnType.INCOME) }, { it.sortOrder }))
+        .map { AddPaymentCategory(it.id, it.name) }
+    val pastMerchants = snapshot.transactions
+        .asSequence()
+        .map { it.merchant.trim() }
+        .filter { it.isNotEmpty() }
+        .distinct()
+        .toList()
+    return AddPaymentUiState(
+        missing = false,
+        editing = editing != null,
+        startType = startType,
+        startRaw = source?.let { rawFromPaise(it.amountPaise) } ?: "",
+        startMerchant = source?.merchant ?: "",
+        startCategoryId = source?.categoryId ?: Categories.otherFor(startType),
+        startNote = editing?.note ?: "",
+        editingTimestamp = editing?.timestamp,
+        today = today,
+        zone = zone,
+        expenseCategories = expenseCategories,
+        incomeCategories = incomeCategories,
+        rules = snapshot.rules.map { AddPaymentRule(it.merchantKey, it.categoryId) },
+        pastMerchants = pastMerchants,
+    )
+}
+
+class AddPaymentViewModel(
+    store: LedgerStore,
+    clock: TodayClock,
+    private val actions: LedgerActions,
+    private val editId: String?,
+    private val repeatFrom: String?,
+    private val initialType: TxnType,
+) : ViewModel() {
+
+    val state: StateFlow<AddPaymentUiState?> =
+        combine(
+            store.snapshot.filterNotNull(),
+            clock.today,
+        ) { snapshot, today ->
+            addPaymentUiState(snapshot, editId, repeatFrom, initialType, today, clock.zone)
+        }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun save(
+        type: TxnType,
+        amountPaise: Long,
+        merchant: String,
+        categoryId: String,
+        note: String,
+        timestamp: Long,
+        onSaved: () -> Unit,
+    ) {
+        actions.savePayment(
+            editId = editId,
+            type = type,
+            amountPaise = amountPaise,
+            merchant = merchant,
+            categoryId = categoryId,
+            note = note,
+            timestamp = timestamp,
+            onSaved = onSaved,
+        )
+    }
+}
+
+private enum class PaymentEditor { AMOUNT, NOTE, MERCHANT }
+
+@Composable
+fun AddPaymentSheet(
+    editId: String?,
+    repeatFrom: String?,
+    initialType: TxnType,
     onClose: () -> Unit,
     closeSignal: Int = 0,
     onDismissed: () -> Unit = onClose,
 ) {
+    val viewModel = ledgerViewModel(
+        key = "add-payment-${editId.orEmpty()}-${repeatFrom.orEmpty()}-${initialType.name}",
+    ) { container ->
+        AddPaymentViewModel(
+            store = container.store,
+            clock = container.clock,
+            actions = container.actions,
+            editId = editId,
+            repeatFrom = repeatFrom,
+            initialType = initialType,
+        )
+    }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val current = state ?: return
+    LaunchedEffect(current.missing) {
+        if (current.missing) onClose()
+    }
+    if (current.missing) return
+    AddPaymentContent(
+        state = current,
+        onSave = { type, amountPaise, merchant, categoryId, note, timestamp ->
+            viewModel.save(
+                type = type,
+                amountPaise = amountPaise,
+                merchant = merchant,
+                categoryId = categoryId,
+                note = note,
+                timestamp = timestamp,
+                onSaved = onClose,
+            )
+        },
+        closeSignal = closeSignal,
+        onDismissed = onDismissed,
+    )
+}
+
+@Composable
+private fun AddPaymentContent(
+    state: AddPaymentUiState,
+    onSave: (TxnType, Long, String, String, String, Long) -> Unit,
+    closeSignal: Int,
+    onDismissed: () -> Unit,
+) {
     val haptics = LocalHaptics.current
-    val today = LocalToday.current
-    val editing: Txn? = remember(editId) {
-        editId?.let { id -> snapshot.transactions.firstOrNull { it.id == id } }
-    }
-    if (editId != null && editing == null) {
-        LaunchedEffect(Unit) { onClose() }
-        return
-    }
+    val today = state.today
+    val zone = state.zone
+    val openedAt = remember { System.currentTimeMillis() }
 
-    // "Again" from Home: the same payment, dated now. Amount, merchant and label are pre-filled
-    // and remain fully editable; the note starts fresh.
-    val repeated: Txn? = remember(repeatFrom) {
-        repeatFrom?.let { id -> snapshot.transactions.firstOrNull { it.id == id } }
-    }
-    val startType = editing?.type ?: repeated?.type ?: TxnType.EXPENSE
-    var type by remember { mutableStateOf(startType) }
-    // The amount draft is shared by the keypad and the number keyboard.
-    var raw by remember {
-        mutableStateOf(editing?.let { rawFromPaise(it.amountPaise) } ?: repeated?.let { rawFromPaise(it.amountPaise) } ?: "")
-    }
-    var merchant by remember { mutableStateOf(editing?.merchant ?: repeated?.merchant ?: "") }
-    var categoryId by remember {
-        mutableStateOf(editing?.categoryId ?: repeated?.categoryId ?: Categories.otherFor(startType))
-    }
-    var timestamp by remember { mutableStateOf(editing?.timestamp ?: System.currentTimeMillis()) }
-    var note by remember { mutableStateOf(editing?.note ?: "") }
-
+    var type by remember { mutableStateOf(state.startType) }
+    var raw by remember { mutableStateOf(state.startRaw) }
+    var merchant by remember { mutableStateOf(state.startMerchant) }
+    var categoryId by remember { mutableStateOf(state.startCategoryId) }
+    var timestamp by remember { mutableStateOf(state.editingTimestamp ?: openedAt) }
+    var note by remember { mutableStateOf(state.startNote) }
     var editor by remember { mutableStateOf<PaymentEditor?>(null) }
-    val editingAmount = editor == PaymentEditor.AMOUNT
-    val editingNote = editor == PaymentEditor.NOTE
-    val editingMerchant = editor == PaymentEditor.MERCHANT
     var merchantDraft by remember { mutableStateOf("") }
     var noteDraft by remember { mutableStateOf("") }
     var showWhen by remember { mutableStateOf(false) }
+    var submitted by remember { mutableStateOf(false) }
 
     val amountFocus = remember { FocusRequester() }
     val noteFocus = remember { FocusRequester() }
@@ -172,21 +331,19 @@ fun AddPaymentSheet(
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
 
-    /** Writes the merchant draft into state and, when a rule remembers it, its label. */
+    val editingAmount = editor == PaymentEditor.AMOUNT
+    val editingNote = editor == PaymentEditor.NOTE
+    val editingMerchant = editor == PaymentEditor.MERCHANT
+
     fun applyMerchantDraft() {
         val clean = merchantDraft.trim().take(60)
         merchant = clean
-        // Only a remembered rule may move the label here. A category picked by hand is kept
-        // when a new merchant is named — guessing "Other" for an unknown merchant would
-        // silently discard the choice (and stop the rule from being learned).
         if (clean.isNotEmpty()) {
-            val rule = snapshot.rules.firstOrNull { it.merchantKey == merchantKey(clean) }
-            val remembered = rule?.let { r -> snapshot.categories.firstOrNull { it.id == r.categoryId && it.type == type } }
-            if (remembered != null) categoryId = remembered.id
+            val remembered = state.rememberedCategoryId(clean, type)
+            if (remembered != null) categoryId = remembered
         }
     }
 
-    /** Tidies an amount typed on the system keyboard: no dangling dot, no leading zeroes. */
     fun tidyAmount() {
         var s = raw.trimEnd('.')
         if (s.startsWith(".")) s = "0$s"
@@ -198,7 +355,6 @@ fun AddPaymentSheet(
         }
     }
 
-    /** Saves whatever is being edited into state without leaving the editor. */
     fun applyEditor() {
         when (editor) {
             PaymentEditor.AMOUNT -> tidyAmount()
@@ -208,7 +364,6 @@ fun AddPaymentSheet(
         }
     }
 
-    /** Closes the active editor (committing its draft) and lets the keypad return. */
     fun commitEditor() {
         if (editor == null) return
         applyEditor()
@@ -217,7 +372,6 @@ fun AddPaymentSheet(
         keyboard?.hide()
     }
 
-    /** Opens [target], committing whatever other line was being edited first. */
     fun openEditor(target: PaymentEditor) {
         if (editor == target) return
         applyEditor()
@@ -234,10 +388,9 @@ fun AddPaymentSheet(
         if (editingMerchant) applyMerchantDraft()
         if (editingAmount) tidyAmount()
         type = newType
-        categoryId = guessCategory(merchant, newType, snapshot.rules, snapshot.categories)
+        categoryId = state.guessCategory(merchant, newType)
     }
 
-    // One focus request for every editor: moves the caret to the right line and shows the IME.
     LaunchedEffect(editor) {
         val target = editor ?: return@LaunchedEffect
         delay(90)
@@ -251,319 +404,178 @@ fun AddPaymentSheet(
         keyboard?.show()
     }
 
-    // Synchronous guard: a second tap before the sheet slides away must never save twice.
-    var submitted by remember { mutableStateOf(false) }
     val paise = Money.parseInputToPaise(raw)
-    val hasAmount = paise > 0
-    val categories = remember(snapshot.categories, type) { categoriesOfType(snapshot.categories, type) }
-    val selectedCategory = snapshot.categories.firstOrNull { it.id == categoryId }
-
-    val key = merchantKey(merchant)
-    val existingRule = snapshot.rules.firstOrNull { it.merchantKey == key }
-    val ruleMatchesType = existingRule != null &&
-        snapshot.categories.firstOrNull { it.id == existingRule.categoryId && it.type == type } != null
-    val willRemember = merchant.isNotBlank() && (ruleMatchesType || categoryId != Categories.otherFor(type))
-    val rememberedText = "${merchant.trim()} goes under ${selectedCategory?.name ?: "Other"} next time."
-
-    // Past merchants, newest first, matching what is being typed. Shown in a single fixed-height
-    // strip so filtering the list while typing never changes the height of the sheet.
-    val suggestions = remember(merchantDraft, snapshot.transactions) {
-        val seen = LinkedHashSet<String>()
-        for (t in snapshot.transactions) {
-            val m = t.merchant.trim()
-            if (m.isNotEmpty()) seen.add(m)
-        }
+    val hasAmount = paise > 0L
+    val categories = remember(state, type) { state.categoriesFor(type) }
+    val selectedCategory = categories.firstOrNull { it.id == categoryId }
+    val rememberedText = state.rememberedCaption(merchant, type, categoryId)
+    val suggestions = remember(merchantDraft, state.pastMerchants) {
         val prefix = merchantDraft.trim().lowercase()
-        seen.filter { prefix.isEmpty() || it.lowercase().startsWith(prefix) }.take(6)
+        state.pastMerchants
+            .filter { prefix.isEmpty() || it.lowercase().startsWith(prefix) }
+            .take(6)
+    }
+    val whenText = remember(timestamp, today, zone) {
+        Dates.formatContext(timestamp, today, zone)
+    }
+    val title = if (state.editing) "Edit payment" else "Add payment"
+    val primaryText = when {
+        submitted -> "Saving…"
+        state.editing -> "Save changes"
+        type == TxnType.INCOME -> "Save income"
+        else -> "Save payment"
     }
 
-    val amountTextStyle = TextStyle(
-        fontFamily = SerifDisplayFamily,
-        fontWeight = FontWeight.Medium,
-        fontSize = 56.sp,
-        letterSpacing = (-1.9).sp,
-        lineHeight = 62.sp,
-        color = Ledger.Ink,
-        fontFeatureSettings = "pnum",
-    )
-
-    LedgerSheet(onDismissRequest = onDismissed, elevated = true, closeSignal = closeSignal) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-            // ---- Expense / Income (shared sliding-thumb segmented control)
+    LedgerSheet(
+        onDismissRequest = onDismissed,
+        elevated = true,
+        closeSignal = closeSignal,
+        title = title,
+        footer = {
+            PrimaryButton(
+                text = primaryText,
+                onClick = {
+                    if (submitted) return@PrimaryButton
+                    submitted = true
+                    val finalMerchant = (if (editingMerchant) merchantDraft else merchant).trim().take(60)
+                    var finalCategory = categoryId
+                    if (editingMerchant && finalMerchant.isNotEmpty()) {
+                        val remembered = state.rememberedCategoryId(finalMerchant, type)
+                        if (remembered != null) finalCategory = remembered
+                    }
+                    onSave(
+                        type,
+                        paise,
+                        finalMerchant,
+                        finalCategory,
+                        (if (editingNote) noteDraft else note).trim().take(200),
+                        timestamp,
+                    )
+                },
+                enabled = hasAmount && !submitted,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+        ) {
             SegmentedControl(
                 options = listOf("Expense", "Income"),
                 selectedIndex = if (type == TxnType.EXPENSE) 0 else 1,
                 onSelect = { index -> setType(if (index == 0) TxnType.EXPENSE else TxnType.INCOME) },
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 12.dp),
+                modifier = Modifier.fillMaxWidth(),
             )
-
-            // ---- amount: the hero. Tap the figure (or its caret) to type it on the number keyboard.
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                val rowModifier = if (editingAmount) {
-                    Modifier
-                } else {
-                    Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .semantics {
-                            contentDescription = "Amount ${if (raw.isEmpty()) "0" else raw} rupees. Tap to type it on the keyboard."
-                        }
-                        .tap(role = Role.Button) {
-                            haptics.select()
-                            openEditor(PaymentEditor.AMOUNT)
-                        }
-                        .padding(horizontal = 14.dp, vertical = 2.dp)
-                }
-                Row(
-                    modifier = rowModifier,
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.Bottom,
-                ) {
-                    Text(
-                        text = "₹",
-                        style = TextStyle(
-                            fontFamily = SerifDisplayFamily,
-                            fontWeight = FontWeight.Normal,
-                            fontSize = 30.sp,
-                            lineHeight = 34.sp,
-                            color = Ledger.Muted,
-                        ),
-                        modifier = Modifier.alignByBaseline().offset(y = (-5).dp),
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    if (editingAmount) {
-                        BasicTextField(
-                            value = raw,
-                            onValueChange = { raw = sanitizeAmount(it) },
-                            singleLine = true,
-                            textStyle = amountTextStyle,
-                            cursorBrush = SolidColor(Ledger.Accent),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-                            keyboardActions = KeyboardActions(onDone = { commitEditor() }),
-                            modifier = Modifier
-                                .widthIn(min = 28.dp, max = 280.dp)
-                                .alignByBaseline()
-                                .focusRequester(amountFocus),
-                            decorationBox = { inner ->
-                                Box {
-                                    inner()
-                                    if (raw.isEmpty()) {
-                                        Text(
-                                            "0",
-                                            style = amountTextStyle.copy(color = Ledger.AmountZero),
-                                            modifier = Modifier.padding(start = 4.dp),
-                                        )
-                                    }
-                                }
-                            },
-                        )
-                    } else {
-                        Text(
-                            text = if (raw.isEmpty()) "0" else raw,
-                            style = amountTextStyle,
-                            color = if (raw.isEmpty()) Ledger.AmountZero else Ledger.Ink,
-                            modifier = Modifier.alignByBaseline(),
-                        )
-                        Box(
-                            Modifier
-                                .padding(start = 4.dp)
-                                .offset(y = (-6).dp)
-                                .width(2.dp)
-                                .height(46.dp)
-                                .clip(RoundedCornerShape(2.dp))
-                                .background(Ledger.Accent),
-                        )
-                    }
-                }
-            }
-
-            // ---- note: first-class, right under the amount, in a fixed 38dp slot
+            Spacer(Modifier.height(12.dp))
             Box(
-                Modifier.fillMaxWidth().heightIn(min = 38.dp),
+                modifier = Modifier.fillMaxWidth(),
                 contentAlignment = Alignment.Center,
             ) {
-                if (editingNote) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        BasicTextField(
-                            value = noteDraft,
-                            onValueChange = { v -> if (v.length <= 200) noteDraft = v.replace("\n", " ") },
-                            singleLine = true,
-                            textStyle = TextStyle(
-                                fontFamily = SerifFamily,
-                                fontStyle = FontStyle.Italic,
-                                fontWeight = FontWeight.Normal,
-                                fontSize = 15.sp,
-                                lineHeight = 20.sp,
-                                color = Ledger.Ink,
-                                textAlign = TextAlign.Center,
-                            ),
-                            cursorBrush = SolidColor(Ledger.Accent),
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                            keyboardActions = KeyboardActions(onDone = { commitEditor() }),
-                            modifier = Modifier.width(280.dp).focusRequester(noteFocus),
-                            decorationBox = { inner ->
-                                Box(contentAlignment = Alignment.Center) {
-                                    if (noteDraft.isEmpty()) {
-                                        Text(
-                                            "Add a note (optional)",
-                                            style = Type.caption.copy(fontSize = 15.sp, lineHeight = 20.sp),
-                                            color = Ledger.Muted,
-                                        )
-                                    }
-                                    inner()
-                                }
-                            },
-                        )
-                        Box(Modifier.padding(top = 4.dp).width(280.dp).height(1.dp).background(Ledger.ChipBorder))
-                    }
+                if (editingAmount) {
+                    AmountEditor(
+                        raw = raw,
+                        onValueChange = { raw = sanitizeAmount(it) },
+                        focusRequester = amountFocus,
+                        onDone = { commitEditor() },
+                    )
                 } else {
-                    val hasNote = note.isNotBlank()
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 38.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .tap {
-                                haptics.select()
-                                openEditor(PaymentEditor.NOTE)
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = if (hasNote) note else "+ Add a note",
-                            style = Type.italic.copy(
-                                fontSize = if (hasNote) 14.5.sp else 14.sp,
-                                lineHeight = 19.sp,
-                                color = if (hasNote) Ledger.Ink else Ledger.Accent,
-                            ),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .widthIn(max = 290.dp)
-                                .dottedUnderline()
-                                .padding(bottom = 2.dp),
-                        )
-                    }
+                    AmountField(
+                        text = "₹$raw",
+                        onTap = { openEditor(PaymentEditor.AMOUNT) },
+                        showCaret = true,
+                    )
                 }
             }
-
-            // ---- meta: merchant · date, secondary to the note, in a fixed 34dp slot
-            Box(
-                Modifier.fillMaxWidth().heightIn(min = 34.dp),
-                contentAlignment = Alignment.Center,
+            Spacer(Modifier.height(4.dp))
+            if (editingNote) {
+                NoteEditorField(
+                    value = noteDraft,
+                    onValueChange = { value ->
+                        if (value.length <= 200) noteDraft = value.replace("\n", " ")
+                    },
+                    focusRequester = noteFocus,
+                    onDone = { commitEditor() },
+                    placeholder = "+ Add a note",
+                )
+            } else {
+                NoteChip(
+                    text = note,
+                    placeholder = "+ Add a note",
+                    onClick = { openEditor(PaymentEditor.NOTE) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            ChipPicker(
+                options = categories,
+                selected = selectedCategory,
+                label = { it.name },
+                onSelect = { category ->
+                    if (editor != null) commitEditor()
+                    categoryId = category.id
+                },
+                small = true,
+            )
+            Spacer(Modifier.height(2.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (editingMerchant) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        BasicTextField(
-                            value = merchantDraft,
-                            onValueChange = { v -> if (v.length <= 60) merchantDraft = v.replace("\n", " ") },
-                            singleLine = true,
-                            textStyle = TextStyle(
-                                fontFamily = SansFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 14.5.sp,
-                                letterSpacing = (-0.09).sp,
-                                color = Ledger.Ink,
-                                textAlign = TextAlign.Center,
-                            ),
-                            cursorBrush = SolidColor(Ledger.Accent),
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                            keyboardActions = KeyboardActions(onDone = { commitEditor() }),
-                            modifier = Modifier.width(250.dp).focusRequester(merchantFocus),
-                            decorationBox = { inner ->
-                                Box(contentAlignment = Alignment.Center) {
-                                    if (merchantDraft.isEmpty()) {
-                                        Text(
-                                            "Merchant (optional)",
-                                            style = Type.bodyRegular.copy(fontSize = 13.5.sp, color = Ledger.Muted, textAlign = TextAlign.Center),
-                                        )
-                                    }
-                                    inner()
-                                }
-                            },
-                        )
-                        Box(Modifier.padding(top = 4.dp).width(250.dp).height(1.dp).background(Ledger.ChipBorder))
-                    }
+                    MerchantEditorField(
+                        value = merchantDraft,
+                        onValueChange = { value ->
+                            if (value.length <= 60) merchantDraft = value.replace("\n", " ")
+                        },
+                        focusRequester = merchantFocus,
+                        onDone = { commitEditor() },
+                        placeholder = "Add merchant",
+                        modifier = Modifier.weight(1f),
+                    )
                 } else {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (merchant.isBlank()) {
-                            Text(
-                                "Add merchant",
-                                style = Type.bodyRegular.copy(fontSize = 13.sp, color = Ledger.Muted, lineHeight = 18.sp),
-                                maxLines = 1,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .tap {
-                                        haptics.select()
-                                        openEditor(PaymentEditor.MERCHANT)
-                                    }
-                                    .dottedUnderline()
-                                    .padding(bottom = 2.dp, start = 6.dp, end = 6.dp, top = 4.dp),
-                            )
-                        } else {
-                            Text(
-                                merchant,
-                                style = Type.body.copy(fontSize = 13.sp, lineHeight = 18.sp),
-                                color = Ledger.Ink,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier
-                                    .widthIn(max = 170.dp)
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .tap {
-                                        haptics.select()
-                                        openEditor(PaymentEditor.MERCHANT)
-                                    }
-                                    .dottedUnderline()
-                                    .padding(bottom = 2.dp, start = 6.dp, end = 6.dp, top = 4.dp),
-                            )
-                        }
-                        Spacer(Modifier.width(4.dp))
-                        Text("·", style = Type.caption, color = Ledger.Muted)
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            Dates.formatContext(timestamp, today),
-                            style = Type.caption.copy(fontSize = 13.sp),
-                            color = Ledger.Muted,
-                            maxLines = 1,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .tap {
-                                    haptics.select()
-                                    commitEditor()
-                                    showWhen = true
-                                }
-                                .dottedUnderline()
-                                .padding(bottom = 2.dp, start = 6.dp, end = 6.dp, top = 4.dp),
-                        )
-                    }
+                    MetaField(
+                        label = "Paid to",
+                        value = merchant,
+                        placeholder = "Add merchant",
+                        onClick = { openEditor(PaymentEditor.MERCHANT) },
+                        modifier = Modifier.weight(1f),
+                    )
                 }
+                MetaField(
+                    label = "When",
+                    value = whenText,
+                    onClick = {
+                        commitEditor()
+                        showWhen = true
+                    },
+                    modifier = Modifier.weight(1f),
+                )
             }
-
-            // ---- past merchants: one calm, horizontally scrolling strip (fixed height)
             if (editingMerchant) {
                 Box(
-                    Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(top = 6.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 40.dp)
+                        .padding(top = 6.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     if (suggestions.isNotEmpty()) {
                         Row(
-                            Modifier
+                            modifier = Modifier
                                 .fillMaxWidth()
                                 .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            suggestions.forEach { s ->
+                            suggestions.forEach { suggestion ->
                                 Chip(
-                                    text = s,
+                                    text = suggestion,
                                     selected = false,
                                     small = true,
                                     onClick = {
-                                        merchantDraft = s
+                                        merchantDraft = suggestion
                                         commitEditor()
                                     },
                                 )
@@ -572,159 +584,43 @@ fun AddPaymentSheet(
                     }
                 }
             }
-
-            // ---- label chips. Tapping one commits any open editor first, so the draft is never lost.
-            FlowRow(
-                Modifier.fillMaxWidth().padding(top = if (editingMerchant) 8.dp else 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                categories.forEach { cat ->
-                    Chip(
-                        text = cat.name,
-                        selected = cat.id == categoryId,
-                        onClick = {
-                            if (editor != null) commitEditor()
-                            categoryId = cat.id
-                        },
-                    )
-                }
-            }
-
-            // ---- remembered caption lives in a reserved slot: it fades in, the page never shifts
+            Spacer(Modifier.height(7.dp))
             Box(
-                Modifier.fillMaxWidth().heightIn(min = 30.dp).padding(top = 6.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(15.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Column(
-                    Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    AnimatedVisibility(
-                        visible = willRemember,
-                        enter = fadeIn(tween(160)),
-                        exit = fadeOut(tween(120)),
-                    ) {
-                        RememberedCaption(
-                            text = rememberedText,
-                            modifier = Modifier.padding(top = 2.dp),
-                            alignCenter = true,
-                        )
-                    }
-                }
+                RememberedCaptionRow(caption = rememberedText)
             }
-
+            Spacer(Modifier.height(7.dp))
             if (editor == null) {
-                Spacer(Modifier.height(2.dp))
-                Hairline(color = Ledger.Line.copy(alpha = 0.9f))
-                Spacer(Modifier.height(6.dp))
-                // ---- custom keypad: no key boxes; serif figures that echo the amount above
-                val keyStyle = TextStyle(
-                    fontFamily = SerifDisplayFamily,
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 28.sp,
-                    letterSpacing = 0.sp,
-                    lineHeight = 32.sp,
-                    color = Ledger.Ink,
-                    textAlign = TextAlign.Center,
-                )
-                val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back")
-                for (rowIndex in 0 until 4) {
-                    Row(Modifier.fillMaxWidth()) {
-                        for (colIndex in 0 until 3) {
-                            val k = keys[rowIndex * 3 + colIndex]
-                            if (k == "back") {
-                                val interaction = remember { MutableInteractionSource() }
-                                Box(
-                                    Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 48.dp)
-                                        .padding(vertical = 2.dp)
-                                        .semantics { contentDescription = "Delete. Hold to clear." }
-                                        .combinedClickable(
-                                            interactionSource = interaction,
-                                            indication = null,
-                                            role = Role.Button,
-                                            onClick = {
-                                                if (raw.isNotEmpty()) {
-                                                    raw = raw.dropLast(1)
-                                                    haptics.tick()
-                                                } else {
-                                                    haptics.reject()
-                                                }
-                                            },
-                                            onLongClick = {
-                                                if (raw.isNotEmpty()) {
-                                                    raw = ""
-                                                    haptics.longPress()
-                                                } else {
-                                                    haptics.reject()
-                                                }
-                                            },
-                                        ),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    BackspaceIcon()
-                                }
-                            } else {
-                                Box(
-                                    Modifier
-                                        .weight(1f)
-                                        .heightIn(min = 48.dp)
-                                        .padding(vertical = 2.dp)
-                                        .tap(role = Role.Button) {
-                                            val next = Money.applyKey(raw, k[0])
-                                            if (next == null) {
-                                                haptics.reject()
-                                            } else {
-                                                raw = next
-                                                haptics.key()
-                                            }
-                                        },
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(k, style = keyStyle)
-                                }
-                            }
+                Keypad(
+                    onKey = { key ->
+                        val next = Money.applyKey(raw, key)
+                        if (next == null) {
+                            haptics.reject()
+                        } else {
+                            raw = next
                         }
-                    }
-                }
+                    },
+                    onBackspace = {
+                        if (raw.isNotEmpty()) {
+                            raw = raw.dropLast(1)
+                        } else {
+                            haptics.reject()
+                        }
+                    },
+                    onClear = {
+                        if (raw.isNotEmpty()) {
+                            raw = ""
+                        } else {
+                            haptics.reject()
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
-
-            Spacer(Modifier.height(10.dp))
-            InkButton(
-                text = when {
-                    !hasAmount -> "Enter an amount"
-                    submitted -> "Saving…"
-                    editing != null -> "Save changes"
-                    else -> "Save payment"
-                },
-                enabled = hasAmount && !submitted,
-                height = 54.dp,
-                onClick = {
-                    if (submitted) return@InkButton
-                    submitted = true
-                    // An editor that is still open is saved as-is: its draft is the truth.
-                    val finalMerchant = (if (editingMerchant) merchantDraft else merchant).trim().take(60)
-                    var finalCategory = categoryId
-                    if (editingMerchant && finalMerchant.isNotEmpty()) {
-                        val remembered = snapshot.rules.firstOrNull { it.merchantKey == merchantKey(finalMerchant) }
-                            ?.let { r -> snapshot.categories.firstOrNull { it.id == r.categoryId && it.type == type } }
-                        if (remembered != null) finalCategory = remembered.id
-                    }
-                    vm.savePayment(
-                        editId = editId,
-                        type = type,
-                        amountPaise = paise,
-                        merchant = finalMerchant,
-                        categoryId = finalCategory,
-                        note = (if (editingNote) noteDraft else note).trim().take(200),
-                        timestamp = timestamp,
-                        onSaved = onClose,
-                    )
-                },
-            )
         }
     }
 
@@ -738,6 +634,232 @@ fun AddPaymentSheet(
             onPicked = {
                 timestamp = it
                 showWhen = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun RememberedCaptionRow(caption: String?) {
+    AnimatedVisibility(
+        visible = caption != null,
+        enter = fadeIn(tween(160)),
+        exit = fadeOut(tween(120)),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Box(
+                Modifier
+                    .size(5.dp)
+                    .clip(CircleShape)
+                    .background(Ledger.Ink),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = caption.orEmpty(),
+                style = Type.caption,
+                color = Ledger.Muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AmountEditor(
+    raw: String,
+    onValueChange: (String) -> Unit,
+    focusRequester: FocusRequester,
+    onDone: () -> Unit,
+) {
+    val zero = raw.isEmpty() || raw.toDoubleOrNull() == 0.0
+    val baseColor = if (zero) Ledger.Muted else Ledger.Ink
+    val digitStyle = Type.sheetAmount.copy(color = baseColor)
+    val rupeeStyle = Type.sheetAmount.copy(
+        fontSize = (Type.sheetAmount.fontSize.value * 0.6f).sp,
+        lineHeight = (Type.sheetAmount.lineHeight.value * 0.6f).sp,
+        letterSpacing = (-0.02f * Type.sheetAmount.fontSize.value).sp,
+        fontWeight = FontWeight.Medium,
+        color = baseColor.copy(alpha = 0.72f),
+    )
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            Text(
+                text = "₹",
+                style = rupeeStyle,
+                modifier = Modifier.alignByBaseline(),
+            )
+            Spacer(Modifier.width(1.dp))
+            BasicTextField(
+                value = raw,
+                onValueChange = onValueChange,
+                singleLine = true,
+                textStyle = digitStyle,
+                cursorBrush = SolidColor(Ledger.Clay),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Decimal,
+                    imeAction = ImeAction.Done,
+                ),
+                keyboardActions = KeyboardActions(onDone = { onDone() }),
+                modifier = Modifier
+                    .widthIn(min = 28.dp, max = 280.dp)
+                    .alignByBaseline()
+                    .focusRequester(focusRequester),
+                decorationBox = { inner ->
+                    Box {
+                        inner()
+                        if (raw.isEmpty()) {
+                            Text(
+                                text = "0",
+                                style = digitStyle.copy(color = Ledger.Muted),
+                            )
+                        }
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun NoteEditorField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    focusRequester: FocusRequester,
+    onDone: () -> Unit,
+    placeholder: String,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            modifier = Modifier
+                .widthIn(max = 314.dp)
+                .heightIn(min = 38.dp)
+                .clip(Radius.small)
+                .background(Ledger.Paper)
+                .border(1.25.dp, Ledger.Ink, Radius.small)
+                .padding(horizontal = 14.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            LedgerIcon(
+                icon = LedgerIcons.Edit,
+                contentDescription = null,
+                size = 14.dp,
+                tint = Ledger.Muted,
+            )
+            Spacer(Modifier.width(7.dp))
+            BasicTextField(
+                value = value,
+                onValueChange = onValueChange,
+                singleLine = true,
+                textStyle = Type.body.copy(
+                    fontSize = 13.5.sp,
+                    lineHeight = 18.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Ledger.Ink,
+                ),
+                cursorBrush = SolidColor(Ledger.Clay),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { onDone() }),
+                modifier = Modifier
+                    .width(236.dp)
+                    .focusRequester(focusRequester),
+                decorationBox = { inner ->
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        if (value.isEmpty()) {
+                            Text(
+                                text = placeholder,
+                                style = Type.body.copy(
+                                    fontSize = 13.5.sp,
+                                    lineHeight = 18.sp,
+                                    fontWeight = FontWeight.Medium,
+                                ),
+                                color = Ledger.Muted,
+                                maxLines = 1,
+                            )
+                        }
+                        inner()
+                    }
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun MerchantEditorField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    focusRequester: FocusRequester,
+    onDone: () -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .heightIn(min = 50.dp)
+            .clip(Radius.field)
+            .background(Ledger.Paper)
+            .border(1.25.dp, Ledger.Ink, Radius.field)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = "PAID TO",
+            style = Type.fieldLabel,
+            color = Ledger.Muted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(Modifier.height(2.dp))
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            textStyle = Type.body.copy(
+                fontSize = 13.5.sp,
+                lineHeight = 18.sp,
+                fontWeight = FontWeight.Medium,
+                color = Ledger.Ink,
+            ),
+            cursorBrush = SolidColor(Ledger.Clay),
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { onDone() }),
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(focusRequester),
+            decorationBox = { inner ->
+                Box(contentAlignment = Alignment.CenterStart) {
+                    if (value.isEmpty()) {
+                        Text(
+                            text = placeholder,
+                            style = Type.body.copy(
+                                fontSize = 13.5.sp,
+                                lineHeight = 18.sp,
+                                fontWeight = FontWeight.Medium,
+                            ),
+                            color = Ledger.Muted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    inner()
+                }
             },
         )
     }

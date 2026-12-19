@@ -6,16 +6,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -25,43 +25,34 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.paperledger.core.date.Dates
-import com.paperledger.core.design.Hairline
-import com.paperledger.core.design.Label
 import com.paperledger.core.design.Ledger
-import com.paperledger.core.design.LedgerSheet
 import com.paperledger.core.design.LocalHaptics
+import com.paperledger.core.design.Radius
 import com.paperledger.core.design.Type
 import com.paperledger.core.design.tap
-import com.paperledger.core.model.LedgerSnapshot
-import com.paperledger.core.model.TxnType
-import com.paperledger.core.money.Money
+import com.paperledger.core.designsystem.components.LedgerSheet
+import com.paperledger.core.designsystem.components.ListDivider
+import com.paperledger.core.designsystem.icons.LedgerIcon
+import com.paperledger.core.designsystem.icons.LedgerIcons
 import java.time.YearMonth
 
-/** Spend/income tally for one month in the jumper. */
-private class MonthTally {
-    var expensePaise = 0L
-    var expenseCount = 0
-    var incomePaise = 0L
-    var incomeCount = 0
-    val hasPayments: Boolean get() = expenseCount + incomeCount > 0
-}
+@Immutable
+data class MonthPickerRow(
+    val year: Int,
+    val month: Int,
+    val label: String,
+    val summary: String,
+    val hasPayments: Boolean,
+)
 
-/** One row of the jumper: the month, whether it has payments, and its one-line summary. */
-private data class MonthRow(val ym: YearMonth, val hasPayments: Boolean, val summary: String)
-
-/**
- * "Jump to a month": the current month, every month that has payments, and whichever empty month
- * Activity is currently on (so the terracotta dot always has a home) — newest first. Rows read
- * "December 2026" with the same spent / received summary Activity uses. Picking a row plays the
- * sheet's slide-out first, then reports the choice so Activity can jump, scroll to the top and
- * clear any day-specific drill-down.
- */
 @Composable
 fun MonthPickerSheet(
-    snapshot: LedgerSnapshot,
+    rows: List<MonthPickerRow>,
     currentYm: YearMonth,
     visibleYm: YearMonth,
     onPick: (YearMonth) -> Unit,
@@ -71,75 +62,46 @@ fun MonthPickerSheet(
     var chosen by remember { mutableStateOf<YearMonth?>(null) }
     var closeTick by remember { mutableIntStateOf(0) }
 
-    val rows = remember(snapshot.transactions, currentYm, visibleYm) {
-        val tallies = HashMap<YearMonth, MonthTally>()
-        for (t in snapshot.transactions) {
-            val ym = YearMonth.from(Dates.dateOfMillis(t.timestamp))
-            if (ym > currentYm) continue
-            val tally = tallies.getOrPut(ym) { MonthTally() }
-            if (t.type == TxnType.INCOME) {
-                tally.incomePaise += t.amountPaise
-                tally.incomeCount += 1
-            } else {
-                tally.expensePaise += t.amountPaise
-                tally.expenseCount += 1
-            }
-        }
-        val months = buildSet {
-            add(currentYm)
-            addAll(tallies.keys)
-            if (visibleYm <= currentYm) add(visibleYm)
-        }.sortedDescending()
-        months.map { ym ->
-            val tally = tallies[ym]
-            val summary = when {
-                tally == null || !tally.hasPayments -> "No payments"
-                tally.expenseCount > 0 ->
-                    "${Money.formatRupees(tally.expensePaise)} spent · ${tally.expenseCount} ${if (tally.expenseCount == 1) "payment" else "payments"}"
-                else ->
-                    "${Money.formatRupees(tally.incomePaise)} received · ${tally.incomeCount} ${if (tally.incomeCount == 1) "payment" else "payments"}"
-            }
-            MonthRow(ym, tally?.hasPayments == true, summary)
-        }
-    }
-
     LedgerSheet(
         onDismissRequest = { chosen?.let(onPick) ?: onDismiss() },
         closeSignal = closeTick,
+        title = "Jump to a month",
     ) {
-        Label("Jump to a month", Modifier.align(Alignment.CenterHorizontally))
-        Spacer(Modifier.height(8.dp))
         Column(
             Modifier
                 .fillMaxWidth()
                 .heightIn(max = 420.dp)
                 .verticalScroll(rememberScrollState()),
         ) {
-            rows.forEach { row ->
-                val selected = row.ym == visibleYm
+            rows.forEachIndexed { index, row ->
+                val ym = YearMonth.of(row.year, row.month)
+                val selected = ym == visibleYm
+                val current = ym == currentYm
                 Row(
-                    Modifier
+                    modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .tap {
+                        .heightIn(min = 56.dp)
+                        .clip(Radius.small)
+                        .background(if (selected) Ledger.Wash else Color.Transparent)
+                        .tap(role = Role.Button) {
                             haptics.select()
-                            chosen = row.ym
+                            chosen = ym
                             closeTick += 1
-                        },
+                        }
+                        .semantics { this.selected = selected }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // A 3dp terracotta dot marks the month Activity is showing.
                     Box(
                         Modifier
-                            .size(3.dp)
+                            .size(6.dp)
                             .clip(CircleShape)
-                            .background(if (selected) Ledger.Accent else Color.Transparent),
+                            .background(if (current) Ledger.Clay else Color.Transparent),
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        text = "${Dates.monthName(row.ym.monthValue)} ${row.ym.year}",
-                        style = Type.rowName,
+                        text = row.label,
+                        style = Type.rowTitle,
                         color = if (row.hasPayments || selected) Ledger.Ink else Ledger.Muted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -148,12 +110,26 @@ fun MonthPickerSheet(
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = row.summary,
-                        style = Type.tinyTight,
+                        style = Type.meta,
                         color = Ledger.Muted,
                         maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
+                    Spacer(Modifier.width(8.dp))
+                    Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
+                        if (selected) {
+                            LedgerIcon(
+                                icon = LedgerIcons.Check,
+                                contentDescription = null,
+                                size = 16.dp,
+                                tint = Ledger.Ink,
+                            )
+                        }
+                    }
                 }
-                Hairline()
+                if (index < rows.lastIndex) {
+                    ListDivider(inset = 16.dp, endInset = 12.dp)
+                }
             }
         }
     }
