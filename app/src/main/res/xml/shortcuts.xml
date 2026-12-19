@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press shortcuts on the Paper Ledger launcher icon. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_ledger"
+        android:shortcutId="add_payment"
+        android:shortcutLongLabel="@string/shortcut_add_long"
+        android:shortcutShortLabel="@string/shortcut_add">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.paperledger.MainActivity"
+            android:targetPackage="com.paperledger">
+            <extra
+                android:name="com.paperledger.extra.OPEN"
+                android:value="add" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_ledger"
+        android:shortcutId="autopay"
+        android:shortcutLongLabel="@string/shortcut_autopay_long"
+        android:shortcutShortLabel="@string/shortcut_autopay">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.paperledger.MainActivity"
+            android:targetPackage="com.paperledger">
+            <extra
+                android:name="com.paperledger.extra.OPEN"
+                android:value="autopay" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_ledger"
+        android:shortcutId="the_month"
+        android:shortcutLongLabel="@string/shortcut_month_long"
+        android:shortcutShortLabel="@string/shortcut_month">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetClass="com.paperledger.MainActivity"
+            android:targetPackage="com.paperledger">
+            <extra
+                android:name="com.paperledger.extra.OPEN"
+                android:value="month" />
+        </intent>
+    </shortcut>
+</shortcuts>
