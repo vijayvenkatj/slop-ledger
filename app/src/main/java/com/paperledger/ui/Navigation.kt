@@ -2,6 +2,8 @@ package com.paperledger.ui
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 
@@ -69,3 +71,5 @@ class TabReselect {
 }
 
 val LocalTabReselect = staticCompositionLocalOf<TabReselect> { error("TabReselect not provided") }
+
+val LocalTabBarPadding = staticCompositionLocalOf<Dp> { 0.dp }
