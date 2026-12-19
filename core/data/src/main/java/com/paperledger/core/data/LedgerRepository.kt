@@ -26,7 +26,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 
-/** What a rule looked like before it was learned, so Undo can restore it exactly. */
 data class RuleBefore(val key: String, val previous: MerchantRule?)
 
 data class SaveTxnResult(val id: String, val ruleBefore: RuleBefore?)
@@ -63,22 +62,17 @@ class LedgerRepository(private val db: LedgerDatabase) {
             rules = rules.map { it.toModel() },
         )
     }
-        // If the database ever fails to open or emit, fall back to an empty ledger instead of
-        // leaving the UI blank forever.
         .catch { emit(LedgerSnapshot()) }
         .flowOn(Dispatchers.Default)
 
-    /** Soft-deleted payments for the "Recently deleted" bin (newest deletion first). */
     val deletedTxns: Flow<List<Txn>> = txnDao.observeDeleted()
         .map { list -> list.map { it.toModel() } }
         .flowOn(Dispatchers.Default)
 
-    /** Soft-deleted autopay plans for the "Recently deleted" bin. */
     val deletedAutopays: Flow<List<Autopay>> = autopayDao.observeDeleted()
         .map { list -> list.map { it.toModel() } }
         .flowOn(Dispatchers.Default)
 
-    /** Seeds the default categories exactly once (first launch). */
     suspend fun ensureSeeded() {
         if (categoryDao.count() == 0) {
             val now = System.currentTimeMillis()
@@ -86,13 +80,6 @@ class LedgerRepository(private val db: LedgerDatabase) {
         }
     }
 
-    // ------------------------------------------------------------------ transactions
-
-    /**
-     * Creates or updates a payment. If the chosen category differs from what the merchant
-     * would have been guessed as (its rule, or the type's "Other"), the merchant rule is
-     * learned and the previous rule state is returned for Undo.
-     */
     suspend fun saveTransaction(
         id: String?,
         type: TxnType,
@@ -149,12 +136,6 @@ class LedgerRepository(private val db: LedgerDatabase) {
         }
     }
 
-    /** Re-files a transaction immediately (Receipt chips). Returns what Undo needs. */
-    /**
-     * Moves a payment to another category **for this payment only** — the merchant's remembered
-     * rule is left untouched. Recategorising in the Receipt offers an explicit "Always" action
-     * when the user wants future payments to follow.
-     */
     suspend fun recategorize(txnId: String, newCategoryId: String): RecategorizeUndo? {
         val txn = txnDao.getActiveById(txnId) ?: return null
         if (txn.categoryId == newCategoryId) return null
@@ -173,7 +154,6 @@ class LedgerRepository(private val db: LedgerDatabase) {
         txnDao.softDelete(id, now)
     }
 
-    /** Restores a transaction's editable fields to a previous snapshot (used by Undo). */
     suspend fun overwriteTxn(previous: Txn) {
         val existing = txnDao.getAnyById(previous.id) ?: return
         txnDao.upsert(
@@ -189,11 +169,6 @@ class LedgerRepository(private val db: LedgerDatabase) {
         )
     }
 
-    /**
-     * Brings a soft-deleted payment back from the "Recently deleted" bin (or Undo). If its label
-     * was removed in the meantime it lands under Other, and a link to an autopay that no longer
-     * exists is cleared — so a restored payment is always fully part of the ledger.
-     */
     suspend fun restoreTxn(id: String) {
         val now = System.currentTimeMillis()
         val txn = txnDao.getAnyById(id) ?: return
@@ -222,7 +197,6 @@ class LedgerRepository(private val db: LedgerDatabase) {
 
     suspend fun activeTransactions(): List<Txn> = txnDao.getAllActive().map { it.toModel() }
 
-    /** Copies a transaction with "now" as its date. Returns the new id. */
     suspend fun duplicateTxn(id: String, nowMillis: Long = System.currentTimeMillis()): String? {
         val txn = txnDao.getActiveById(id) ?: return null
         val newId = UUID.randomUUID().toString()
@@ -240,9 +214,6 @@ class LedgerRepository(private val db: LedgerDatabase) {
         return newId
     }
 
-    // ------------------------------------------------------------------ autopay
-
-    /** Creates (id == null) or updates an autopay plan. Returns the plan id. */
     suspend fun saveAutopay(
         id: String?,
         name: String,
@@ -261,8 +232,6 @@ class LedgerRepository(private val db: LedgerDatabase) {
         val step = intervalMonths.coerceIn(0, 60)
         if (id != null) {
             val existing = autopayDao.getActiveById(id) ?: return id
-            // The sheet already resolved the next due date (kept, nudged, or picked). Fallback for
-            // callers that don't pass one: recompute only when the schedule itself changed.
             val nextDueEpoch = (nextDue ?: if (existing.billingDay != day || existing.paused || existing.type != type.key) {
                 Dates.nextDueOnOrAfter(today, day)
             } else {
@@ -279,8 +248,6 @@ class LedgerRepository(private val db: LedgerDatabase) {
                     updatedAt = now,
                     type = type.key,
                     intervalMonths = step,
-                    // A one-time plan stays completed when edited; switching it to a repeating
-                    // schedule revives it as an active plan.
                     completedAt = if (step == 0) existing.completedAt else null,
                 )
             )
@@ -308,7 +275,6 @@ class LedgerRepository(private val db: LedgerDatabase) {
         return newId
     }
 
-    /** Pauses or resumes a plan. Resuming moves next due to the next occurrence on/after today. Returns prior state. */
     suspend fun setPaused(id: String, paused: Boolean, today: LocalDate): Autopay? {
         val a = autopayDao.getActiveById(id) ?: return null
         if (a.completedAt != null || a.paused == paused) return null
@@ -322,11 +288,6 @@ class LedgerRepository(private val db: LedgerDatabase) {
         autopayDao.upsert(autopay.toEntity(System.currentTimeMillis()))
     }
 
-    /**
-     * Skips one renewal, logging nothing: the due date moves to the next occurrence after
-     * [today] (so skipping an overdue plan brings it current rather than leaving it in the past).
-     * A one-time plan is simply marked done. Returns the plan as it was before, for Undo.
-     */
     suspend fun skipAutopay(id: String, today: LocalDate = Dates.today()): Autopay? {
         val a = autopayDao.getActiveById(id) ?: return null
         if (a.paused || a.completedAt != null) return null
@@ -340,11 +301,6 @@ class LedgerRepository(private val db: LedgerDatabase) {
         return a.toModel()
     }
 
-    /**
-     * Brings a soft-deleted plan back from the "Recently deleted" bin. A plan whose renewal
-     * date passed while it was deleted is rolled forward to its next occurrence on or after
-     * today, so its reminders fire again instead of sitting in the past.
-     */
     suspend fun restoreDeletedAutopay(id: String) {
         val now = System.currentTimeMillis()
         val a = autopayDao.getAnyById(id) ?: return
@@ -375,12 +331,6 @@ class LedgerRepository(private val db: LedgerDatabase) {
         }
     }
 
-    /**
-     * Marks a plan paid: creates a linked payment and advances next due from the scheduled date,
-     * rolled forward past [today] so an overdue plan comes current in one go.
-     * [amountPaise] overrides the plan's amount for this one payment (a price change), leaving
-     * the plan itself untouched.
-     */
     suspend fun markPaid(
         autopayId: String,
         categoryId: String,
@@ -394,7 +344,6 @@ class LedgerRepository(private val db: LedgerDatabase) {
         val paid = amountPaise?.takeIf { it > 0 } ?: a.amountPaise
         val now = System.currentTimeMillis()
         val scheduled = LocalDate.ofEpochDay(a.nextDueEpochDay)
-        // A one-time plan keeps its date and simply completes; repeating plans move on.
         val nextEpochDay = if (a.isOneTime) a.nextDueEpochDay
         else Dates.nextDueAfterHandled(scheduled, a.billingDay, today, a.intervalMonths).toEpochDay()
         val txnId = UUID.randomUUID().toString()
@@ -426,16 +375,10 @@ class LedgerRepository(private val db: LedgerDatabase) {
         db.withTransaction {
             txnDao.softDelete(result.txnId, now)
             autopayDao.applyPayment(result.autopayId, result.previousNextDue, result.previousLastPaid, result.previousCategoryId, now)
-            // Re-opens a one-time plan that this payment completed (no-op for repeating plans).
             autopayDao.setCompletedAt(result.autopayId, null, now)
         }
     }
 
-    /**
-     * Adds rows read from a Paper Ledger CSV export as new payments. Labels are matched by name
-     * and type against existing ones (case-insensitive); anything unknown lands under Other of
-     * the same type. Merchant rules and autopay links are left alone, and every row is new.
-     */
     suspend fun importTransactions(rows: List<CsvImportRow>): Int {
         if (rows.isEmpty()) return 0
         val now = System.currentTimeMillis()
@@ -477,8 +420,6 @@ class LedgerRepository(private val db: LedgerDatabase) {
         }
     }
 
-    // ------------------------------------------------------------------ categories
-
     suspend fun addCategory(name: String, type: TxnType): String? {
         val clean = name.trim().take(24)
         if (clean.isEmpty()) return null
@@ -501,7 +442,6 @@ class LedgerRepository(private val db: LedgerDatabase) {
         return true
     }
 
-    /** Deletes a category; anything using it is moved to Other of the same type. */
     suspend fun deleteCategory(id: String) {
         val all = categoryDao.getAll()
         val target = all.firstOrNull { it.id == id } ?: return
@@ -520,8 +460,6 @@ class LedgerRepository(private val db: LedgerDatabase) {
         }
     }
 
-    // ------------------------------------------------------------------ merchant rules
-
     suspend fun setRule(merchantKey: String, display: String, categoryId: String) {
         ruleDao.upsert(MerchantRuleEntity(merchantKey, display.trim(), categoryId, System.currentTimeMillis()))
     }
@@ -530,9 +468,6 @@ class LedgerRepository(private val db: LedgerDatabase) {
         ruleDao.delete(merchantKey)
     }
 
-    // ------------------------------------------------------------------ sample / prototype helpers
-
-    /** Replaces the ledger with the approved boards' December figures, anchored to today's month. */
     suspend fun loadSample(today: LocalDate, zone: ZoneId = ZoneId.systemDefault()) {
         val seed = SampleData.build(today, zone)
         val now = System.currentTimeMillis()
@@ -547,11 +482,6 @@ class LedgerRepository(private val db: LedgerDatabase) {
         }
     }
 
-    /**
-     * Replaces the whole ledger with a verified backup (from Settings → Data → Restore backup).
-     * The backup's categories are kept; the two "Other" fallbacks are ensured so nothing can be
-     * orphaned. Everything is one transaction: either the whole backup lands or nothing changes.
-     */
     suspend fun restoreBackup(backup: LedgerSnapshot) {
         val now = System.currentTimeMillis()
         val cats = backup.categories.toMutableList()
@@ -566,8 +496,6 @@ class LedgerRepository(private val db: LedgerDatabase) {
         val todayEpoch = Dates.today().toEpochDay()
         val fixedPlans = backup.autopays.map { a ->
             val cat = if (a.categoryId in catIds) a.categoryId else Categories.otherFor(a.type)
-            // An active plan from an old backup whose renewal has passed is rolled forward (by
-            // its own interval) so its reminders fire again instead of sitting in the past.
             val due = if (!a.paused && a.completedAt == null && a.nextDueEpochDay < todayEpoch) {
                 Dates.firstDueFrom(LocalDate.ofEpochDay(a.nextDueEpochDay), a.billingDay, LocalDate.ofEpochDay(todayEpoch), a.intervalMonths).toEpochDay()
             } else a.nextDueEpochDay
@@ -586,7 +514,6 @@ class LedgerRepository(private val db: LedgerDatabase) {
         }
     }
 
-    /** Wipes everything the user has entered and re-seeds the default categories. */
     suspend fun purgeDeletedTxns() {
         txnDao.purgeDeleted()
     }
@@ -601,14 +528,11 @@ class LedgerRepository(private val db: LedgerDatabase) {
             txnDao.deleteAll()
             autopayDao.deleteAll()
             ruleDao.deleteAll()
-            // Remove custom categories as well; defaults are re-seeded.
             categoryDao.getAll().forEach { if (!it.isSeed) categoryDao.softDelete(it.id, now) }
             categoryDao.upsertAll(Categories.seeds().map { it.toEntity(now) })
         }
     }
 }
-
-// ---------------------------------------------------------------------- mappers
 
 private fun CategoryEntity.toModel() = Category(id, name, TxnType.fromKey(type), isSeed, sortOrder)
 

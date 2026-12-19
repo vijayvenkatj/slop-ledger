@@ -65,8 +65,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.unit.IntOffset
 
-// ------------------------------------------------------------------ text atoms
-
 @Composable
 fun Label(text: String, modifier: Modifier = Modifier, color: Color = Ledger.Muted) {
     Text(text.uppercase(), style = Type.label, color = color, modifier = modifier)
@@ -82,13 +80,10 @@ fun Hairline(modifier: Modifier = Modifier, color: Color = Ledger.Line, thicknes
     Box(modifier.fillMaxWidth().height(thickness).background(color))
 }
 
-/** Full-bleed ink rule (85%) used under the Home hero and at the head of Settings. */
 @Composable
 fun InkRule(modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().height(1.dp).background(Ledger.Ink.copy(alpha = 0.85f)))
 }
-
-// ------------------------------------------------------------------ monogram
 
 @Composable
 fun Monogram(
@@ -121,10 +116,6 @@ fun Monogram(
     }
 }
 
-/**
- * The quiet section ornament above empty states: two short ink hairlines flanking a small
- * terracotta lozenge — an engraved printer's mark that ties every zero state together.
- */
 @Composable
 fun OrnamentRule(modifier: Modifier = Modifier) {
     Row(
@@ -161,8 +152,6 @@ fun SectionHeader(
             Label(left)
             when {
                 rightContent != null -> rightContent()
-                // Section metas (counts, sums) speak in the serif italic voice, like a magazine
-                // sidebar note set against the sans caps kicker.
                 right != null -> Text(
                     text = right,
                     style = Type.caption.copy(fontSize = 12.5.sp, lineHeight = 16.sp),
@@ -174,12 +163,6 @@ fun SectionHeader(
     }
 }
 
-// ------------------------------------------------------------------ chips & buttons
-
-/**
- * Pill chip. Selection crossfades its fill, border and label colour, and the chip gives slightly
- * under a finger (press spring) before springing back — no ripple, haptic on tap.
- */
 @Composable
 fun Chip(
     text: String,
@@ -234,8 +217,6 @@ fun Chip(
             .padding(horizontal = if (small) 11.dp else 12.dp, vertical = if (small) 7.dp else 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        // Weight stays constant in both states: selection is carried by the crossfading fill,
-        // border and label colour, so chips never nudge their neighbours when picked.
         Text(
             text = text,
             style = if (small) Type.chipSmall else Type.chip,
@@ -257,7 +238,6 @@ fun InkButton(
     val haptics = LocalHaptics.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    // Big ink buttons barely shrink; they dim and spring back, so the press reads as weight.
     val scale by animateFloatAsState(
         targetValue = if (pressed && enabled) PaperMotion.BUTTON_PRESS_SCALE else 1f,
         animationSpec = PaperMotion.pressScale,
@@ -298,7 +278,6 @@ fun InkButton(
     }
 }
 
-/** Inline ink pill: MARK PAID on due autopays. Drawn compact, with a comfortable touch area around it. */
 @Composable
 fun InlinePill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val haptics = LocalHaptics.current
@@ -338,7 +317,6 @@ fun InlinePill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier)
     }
 }
 
-/** Serif italic accent link with the soft accent underline. */
 @Composable
 fun QuietLink(
     text: String,
@@ -384,7 +362,6 @@ fun LedgerToggle(
         animationSpec = tween(180),
         label = "toggle-track",
     )
-    // The drawn pill stays 38x23dp, flush with the gutter; the touch target around it is 48x44dp.
     Box(
         modifier = modifier
             .offset(x = 5.dp)
@@ -417,14 +394,6 @@ fun LedgerToggle(
     }
 }
 
-// ------------------------------------------------------------------ circles & icons
-
-/**
- * The 34dp outlined circle used for back / search, inside a comfortable touch target.
- * The circle sits flush with [align] inside the 46dp hit box, so the drawn geometry stays exactly
- * where the layout expects it while the tappable area is larger. Pressing scales it slightly
- * and fills it with the soft accent, like a button being pushed into paper.
- */
 @Composable
 private fun CircleButton(
     onClick: () -> Unit,
@@ -502,7 +471,6 @@ fun OutlineCircle(
     )
 }
 
-/** Round stepper key (hour / minute / renewal day): a small circle inside a larger touch target. */
 @Composable
 fun StepKey(
     symbol: String,
@@ -546,11 +514,6 @@ fun StepKey(
     }
 }
 
-/**
- * Compact chevron circle for stepping periods (previous / next month, year). 40dp touch target
- * around a 30dp hairline circle; each step plays the frequent-tick haptic so holding a rhythm
- * feels like turning a well-damped dial.
- */
 @Composable
 fun StepArrow(
     back: Boolean,
@@ -688,8 +651,6 @@ fun BackspaceIcon(color: Color = Ledger.Ink) {
     }
 }
 
-// ------------------------------------------------------------------ small building blocks
-
 @Composable
 fun Dot(color: Color = Ledger.LinkDot, size: Dp = 3.dp, modifier: Modifier = Modifier) {
     Box(modifier.size(size).clip(CircleShape).background(color))
@@ -700,7 +661,6 @@ fun VerticalHairline(modifier: Modifier = Modifier, color: Color = Ledger.Line) 
     Box(modifier.width(1.dp).background(color))
 }
 
-/** Key–value row used on Receipt and Mark paid. */
 @Composable
 fun KeyValueRow(
     key: String,
@@ -731,7 +691,6 @@ fun KeyValueRow(
     }
 }
 
-/** The quiet REMEMBERED caption. */
 @Composable
 fun RememberedCaption(
     text: String,
@@ -761,10 +720,6 @@ fun RememberedCaption(
     }
 }
 
-/**
- * A ranked row with a thin share bar that sweeps out once on appearance: used for "Who you paid"
- * in The Month and The Year. [fraction] is relative to the biggest row (1f = full width).
- */
 @Composable
 fun RankedBarRow(
     name: String,
@@ -832,12 +787,6 @@ fun RankedBarRow(
     }
 }
 
-/**
- * "Committed & everyday": how much of the spending came from autopay plans ("committed") versus
- * everything logged by hand ("everyday"). Two figures with a hairline between them and a 2dp
- * split bar underneath — autopay fills from the left in ink, the rest is track. Callers hide
- * this block when nothing was committed.
- */
 @Composable
 fun CommittedSplit(
     committedPaise: Long,
@@ -903,11 +852,6 @@ fun CommittedSplit(
     }
 }
 
-/**
- * Shared two-or-more option pill (Expense / Income, label type): a 168dp `SegBg` track with a
- * 27dp ink thumb that glides between options over 200ms (no overshoot) while the labels
- * crossfade colour. No ripple; Role.Tab semantics; haptic tick on change.
- */
 @Composable
 fun SegmentedControl(
     options: List<String>,
@@ -970,7 +914,6 @@ fun SegmentedControl(
     }
 }
 
-/** Small muted downward chevron for "tap to choose" labels (e.g. the month in Activity). */
 @Composable
 fun DownChevronIcon(color: Color = Ledger.Muted, width: Dp = 8.dp, height: Dp = 5.dp) {
     Canvas(Modifier.size(width, height)) {

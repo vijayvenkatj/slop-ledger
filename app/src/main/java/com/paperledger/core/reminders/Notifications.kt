@@ -10,9 +10,6 @@ import androidx.core.app.NotificationManagerCompat
 import com.paperledger.MainActivity
 import com.paperledger.R
 
-/**
- * Quiet, lock-screen friendly notifications. Three channels, no marketing, no emoji.
- */
 object Notifications {
 
     const val CHANNEL_AUTOPAY = "autopay_reminders"
@@ -62,7 +59,6 @@ object Notifications {
         nm.createNotificationChannels(listOf(autopay, daily, confirm))
     }
 
-    /** True when notifications are allowed for the app (system toggle + runtime permission). */
     fun areEnabled(context: Context): Boolean =
         NotificationManagerCompat.from(context).areNotificationsEnabled()
 
@@ -90,10 +86,6 @@ object Notifications {
         NotificationManagerCompat.from(context).cancel(ID_CONFIRM)
     }
 
-    /**
-     * "Netflix renews tomorrow" / "Netflix renews today" with Skip + Mark paid + Open Autopay.
-     * One-time plans say "is due" instead of "renews".
-     */
     fun postAutopayReminder(
         context: Context,
         autopayId: String,
@@ -152,7 +144,6 @@ object Notifications {
         NotificationManagerCompat.from(context).notify(autopayNotificationId(autopayId), notification)
     }
 
-    /** "Any spends today? / Takes two taps. Just the amount and where." Tapping opens Add payment. */
     fun postDailyNudge(context: Context) {
         if (!canPost(context)) return
         val snoozeIntent = Intent(context, NotificationActionReceiver::class.java).apply {
@@ -180,7 +171,6 @@ object Notifications {
         NotificationManagerCompat.from(context).notify(ID_DAILY, notification)
     }
 
-    /** "₹320 at Swiggy, under Food / Saved. Today's total is now ₹1,799." */
     fun postPaymentConfirmation(context: Context, title: String, body: String) {
         if (!canPost(context)) return
         val notification = NotificationCompat.Builder(context, CHANNEL_CONFIRM)

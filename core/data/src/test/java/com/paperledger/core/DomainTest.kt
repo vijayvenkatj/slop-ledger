@@ -150,7 +150,7 @@ class MonthMathTest {
         assertEquals(2, report.noSpendDays)
         assertEquals(5, report.heaviest?.day)
         assertEquals(190_400L, report.heaviest?.paise)
-        assertNull(report.comparisonPct) // the sample carries no previous-month rows
+        assertNull(report.comparisonPct)
         assertEquals(190_400L, report.maxDayPaise)
     }
 
@@ -180,11 +180,9 @@ class MonthMathTest {
     }
 
     @Test fun `sample keeps its shape and lands its final day on today`() {
-        // Same shape as the boards whenever today is the 17th.
         assertEquals(LocalDate.of(2026, 12, 1), SampleData.sampleDate(LocalDate.of(2026, 12, 17), 1))
         assertEquals(LocalDate.of(2026, 12, 17), SampleData.sampleDate(LocalDate.of(2026, 12, 17), 17))
 
-        // Later in the month the whole set slides forward, one day at a time.
         val later = LocalDate.of(2026, 12, 18)
         val shifted = SampleData.build(later, zone)
         assertEquals(1_240_000L, shifted.transactions.sumOf { it.amountPaise })
@@ -194,7 +192,6 @@ class MonthMathTest {
         val todayTotal = shifted.transactions.filter { Dates.dateOfMillis(it.timestamp, zone) == later }.sumOf { it.amountPaise }
         assertEquals(179_900L, todayTotal)
 
-        // Early in the month nothing lands in the future and nothing spills into last month.
         val early = LocalDate.of(2027, 1, 3)
         val clamped = SampleData.build(early, zone)
         assertEquals(1_240_000L, clamped.transactions.sumOf { it.amountPaise })
@@ -207,7 +204,6 @@ class MonthMathTest {
     }
 
     @Test fun `comparison hides when previous month has no expenses`() {
-        // March 2027: no rows in March and none in February, so there is nothing to compare against.
         val report = sampleReport(2027, 3)
         assertNull(report.comparisonPct)
         assertFalse(report.hasExpenses)
@@ -216,7 +212,6 @@ class MonthMathTest {
 
     @Test fun `comparison vs previous month is rounded and signed`() {
         val nov = MonthMath.buildReport(2026, 11, SampleData.build(today, zone).transactions, Categories.seeds(), today, zone)
-        // November has no rows in the sample; December's comparison must therefore be hidden.
         assertNull(nov.comparisonPct)
         val prev = txn(2026, 11, 10, 1_347_800)
         val cur = SampleData.build(today, zone).transactions
@@ -271,11 +266,11 @@ class AutopayCadenceMathTest {
 
     @Test fun `monthly equivalents for repeating amounts`() {
         assertEquals(49_900L, Money.monthlyEquivalent(49_900, 1))
-        assertEquals(30_000L, Money.monthlyEquivalent(90_000, 3))    // ₹900 a quarter -> ₹300 a month
-        assertEquals(100_000L, Money.monthlyEquivalent(1_200_000, 12)) // ₹12,000 a year -> ₹1,000 a month
-        assertEquals(16_600L, Money.monthlyEquivalent(49_900, 3))    // ₹499 a quarter -> ₹166 a month (nearest rupee)
-        assertEquals(25_000L, Money.monthlyEquivalent(50_000, 2))   // ₹500 every 2 months -> ₹250 a month
-        assertEquals(50_000L, Money.monthlyEquivalent(50_000, 0))    // nonsense interval behaves as monthly
+        assertEquals(30_000L, Money.monthlyEquivalent(90_000, 3))
+        assertEquals(100_000L, Money.monthlyEquivalent(1_200_000, 12))
+        assertEquals(16_600L, Money.monthlyEquivalent(49_900, 3))
+        assertEquals(25_000L, Money.monthlyEquivalent(50_000, 2))
+        assertEquals(50_000L, Money.monthlyEquivalent(50_000, 0))
     }
 }
 
@@ -308,12 +303,9 @@ class BackupTest {
         assertEquals(snap.transactions.map { it.id }.toSet(), parsed.snapshot.transactions.map { it.id }.toSet())
         assertEquals(snap.autopays.map { it.amountPaise }.toSet(), parsed.snapshot.autopays.map { it.amountPaise }.toSet())
         assertNotNull(parsed.exportedAt)
-        // The one-lakh-plus and comma amounts survive exactly.
         assertEquals(129_900L, parsed.snapshot.transactions.first { it.merchant == "Amazon" }.amountPaise)
-        // Every sample plan is monthly when no cadence is stored (older backups read the same way).
         assertTrue(parsed.snapshot.autopays.all { it.intervalMonths == 1 })
 
-        // A plan's repeat cadence travels in the backup and comes back intact.
         val quarterly = snap.copy(autopays = listOf(snap.autopays.first().copy(intervalMonths = 3)))
         val qJson = Exporter.json(quarterly, zone = zone)
         assertTrue(qJson.contains("\"intervalMonths\": 3"))
@@ -325,23 +317,19 @@ class BackupTest {
         assertTrue(Exporter.parseBackup("hello") is BackupCheck.Invalid)
         assertTrue(Exporter.parseBackup("{}") is BackupCheck.Invalid)
         val json = Exporter.json(sampleSnapshot(), zone = zone)
-        // Editing an amount without updating the checksum must be caught.
         val tampered = json.replace("\"amountPaise\": 52000", "\"amountPaise\": 999900")
         assertTrue(tampered != json)
         val res = Exporter.parseBackup(tampered)
         assertTrue(res is BackupCheck.Invalid && res.reason.contains("checksum", ignoreCase = true))
-        // A file from a newer format version is refused.
         val newer = json.replace("\"formatVersion\": 1", "\"formatVersion\": 99")
         assertTrue(newer != json)
         assertTrue(Exporter.parseBackup(newer) is BackupCheck.Invalid)
-        // A file with the checksum stripped out can't be trusted either.
         val noChecksum = json.lines().filterNot { it.contains("\"checksum\"") }.joinToString("\n")
         assertTrue(noChecksum != json)
         assertTrue(Exporter.parseBackup(noChecksum) is BackupCheck.Invalid)
-        // An incomplete backup (category list present, nothing else) is refused.
         val partial = Exporter.json(LedgerSnapshot(categories = Categories.seeds()), zone = zone)
         assertTrue(partial != json)
-        assertTrue(Exporter.parseBackup(partial) is BackupCheck.Valid) // empty transactions/autopays/rules are still a valid ledger shape
+        assertTrue(Exporter.parseBackup(partial) is BackupCheck.Valid)
     }
 
     @Test fun `budgets travel in the backup, old files stay valid and damaged settings are refused`() {
@@ -360,22 +348,18 @@ class BackupTest {
         val p = parsed.plan
         assertNotNull(p)
         assertEquals(1_500_000L, p!!.monthlyBudgetPaise)
-        // Budgets for labels that exist survive; one for a label not in the backup is dropped.
         assertEquals(mapOf(Categories.FOOD to 300_000L, Categories.TRANSPORT to 40_000L), p.categoryBudgets)
         assertEquals(400_000L, p.monthlySavingsTargetPaise)
 
-        // Without budgets the block is omitted, and older backups (no settings at all) still parse.
         val noPlan = Exporter.json(snap, zone = zone)
         assertFalse(noPlan.contains("\"settings\""))
         assertNull((Exporter.parseBackup(noPlan) as BackupCheck.Valid).plan)
 
-        // Editing a budget without re-signing the file breaks the checksum.
         val tampered = json.replace("\"monthlyBudgetPaise\": 1500000", "\"monthlyBudgetPaise\": 900000")
         assertTrue(tampered != json)
         val tamperedCheck = Exporter.parseBackup(tampered)
         assertTrue(tamperedCheck is BackupCheck.Invalid && tamperedCheck.reason.contains("checksum", ignoreCase = true))
 
-        // A correctly signed file with malformed settings is refused with a reason.
         fun signed(settings: JsonObject): String {
             val root = Json.parseToJsonElement(json) as JsonObject
             val data = buildJsonObject {
@@ -398,7 +382,6 @@ class BackupTest {
             val res = Exporter.parseBackup(text)
             assertTrue(res is BackupCheck.Invalid && res.reason.contains("budget settings", ignoreCase = true))
         }
-        // A well-formed block with zero ceilings is simply "no budgets".
         val zero = Exporter.parseBackup(signed(buildJsonObject { put("monthlyBudgetPaise", 0); putJsonObject("categoryBudgets") {} }))
         assertTrue(zero is BackupCheck.Valid && zero.plan == BackupPlanSettings())
     }
@@ -427,7 +410,6 @@ class YearMathTest {
         assertEquals(276_500L, report.topMerchantPaise)
         assertNull(report.comparisonPct)
         assertFalse(report.hasIncome)
-        // Merchants are ranked by spend with payment counts; largest payment and busiest month are filled.
         assertEquals("Zomato", report.merchants.first().name)
         assertEquals(report.topMerchantPaise, report.merchants.first().paise)
         assertEquals(5, report.merchants.size)
@@ -444,20 +426,16 @@ class YearMathTest {
         assertEquals(busiest.key, report.busiestMonth?.month)
         assertEquals(busiest.value.size, report.busiestMonth?.count)
 
-        // Without a budget the within-budget count is absent; with one, elapsed months are compared.
         assertNull(report.monthsWithinBudget)
         assertEquals(0L, report.monthlyBudgetPaise)
-        // Sample: only December has spending (₹12,400), so a ₹1,000 monthly budget is kept in 11 of 12 months.
         val budgeted = YearMath.buildYearReport(2026, seed.transactions, Categories.seeds(), today, zone, monthlyBudgetPaise = 100_000)
         assertEquals(100_000L, budgeted.monthlyBudgetPaise)
         assertEquals(11, budgeted.monthsWithinBudget)
-        // A ceiling above the heaviest month is kept every month; a future year has no count yet.
         val generous = YearMath.buildYearReport(2026, seed.transactions, Categories.seeds(), today, zone, monthlyBudgetPaise = 2_000_000)
         assertEquals(12, generous.monthsWithinBudget)
         val nextBudgeted = YearMath.buildYearReport(2027, seed.transactions, Categories.seeds(), today, zone, monthlyBudgetPaise = 100_000)
         assertNull(nextBudgeted.monthsWithinBudget)
 
-        // Savings target: annual goal = monthly × elapsed months, and kept as a share of it.
         assertNull(report.savingsTargetPct)
         assertEquals(0L, report.savingsTargetPaise)
         val savingsIncome = Txn(
@@ -469,8 +447,8 @@ class YearMathTest {
             2026, seed.transactions + savingsIncome, Categories.seeds(), today, zone,
             monthlySavingsTargetPaise = 400_000,
         )
-        assertEquals(4_800_000L, withSavings.savingsTargetPaise) // ₹4,000 × 12 months
-        assertEquals(151, withSavings.savingsTargetPct)          // kept ₹72,600 of ₹48,000
+        assertEquals(4_800_000L, withSavings.savingsTargetPaise)
+        assertEquals(151, withSavings.savingsTargetPct)
         val savingsPocket = savingsIncome.copy(id = "pocket-savings", amountPaise = 100_000, categoryId = Categories.REFUND)
         val negativeKept = YearMath.buildYearReport(
             2026, seed.transactions + savingsPocket, Categories.seeds(), today, zone,
@@ -480,7 +458,6 @@ class YearMathTest {
         assertEquals(-24, negativeKept.savingsTargetPct)
         assertNull(YearMath.buildYearReport(2027, seed.transactions, Categories.seeds(), today, zone, monthlySavingsTargetPaise = 400_000).savingsTargetPct)
 
-        // Income never counts as spending; it is reported on its own line.
         val salary = Txn(
             id = "inc-1",
             type = TxnType.INCOME,
@@ -497,11 +474,9 @@ class YearMathTest {
         assertEquals(8_500_000L, withIncome.incomePaise)
         assertEquals(1, withIncome.incomeCount)
         assertTrue(withIncome.hasIncome)
-        // What was kept: income minus spending, with its share of income.
         assertEquals(7_260_000L, withIncome.keptPaise)
         assertEquals(85, withIncome.keptPct)
 
-        // When more went out than came in, "kept" goes negative and the percentage is left out.
         val pocketMoney = Txn(
             id = "inc-2",
             type = TxnType.INCOME,
@@ -516,7 +491,6 @@ class YearMathTest {
         assertEquals(-1_140_000L, overspent.keptPaise)
         assertNull(overspent.keptPct)
 
-        // A previous year with spending yields the year-over-year line (−8%).
         val prev = Txn(
             id = "prev-1",
             type = TxnType.EXPENSE,
@@ -570,7 +544,6 @@ class WidgetMathTest {
         assertTrue(base.hasBudget)
         assertEquals(260_000L, base.budgetLeftPaise)
 
-        // Income received today is reported on its own and never counts as spending.
         val salary = Txn(
             id = "inc-today",
             type = TxnType.INCOME,
@@ -588,12 +561,10 @@ class WidgetMathTest {
         assertFalse(withIncome.hasBudget)
         assertEquals(0L, withIncome.budgetLeftPaise)
 
-        // Over budget is a negative remainder; a negative ceiling means "no budget".
         val over = WidgetMath.figures(seed.transactions, today, 1_000_000L, zone)
         assertEquals(-240_000L, over.budgetLeftPaise)
         assertFalse(WidgetMath.figures(seed.transactions, today, -5L, zone).hasBudget)
 
-        // Expenses from another month never leak into the widget's month.
         val elsewhere = WidgetMath.figures(seed.transactions, LocalDate.of(2027, 1, 5), 1_000_000L, zone)
         assertEquals(0L, elsewhere.monthSpentPaise)
         assertEquals(0L, elsewhere.todaySpentPaise)
@@ -603,33 +574,22 @@ class WidgetMathTest {
 class AutopayScheduleTest {
 
     @Test fun `handled renewals advance one cycle or roll forward past overdue cycles`() {
-        // Paid on the due date: exactly one month on.
         assertEquals(LocalDate.of(2027, 1, 18), Dates.nextDueAfterHandled(LocalDate.of(2026, 12, 18), 18, LocalDate.of(2026, 12, 18)))
-        // Paid early: still one cycle from the scheduled date, not from today.
         assertEquals(LocalDate.of(2027, 1, 24), Dates.nextDueAfterHandled(LocalDate.of(2026, 12, 24), 24, LocalDate.of(2026, 12, 15)))
-        // Paid late within the same cycle: next month's occurrence.
         assertEquals(LocalDate.of(2027, 1, 10), Dates.nextDueAfterHandled(LocalDate.of(2026, 12, 10), 10, LocalDate.of(2026, 12, 18)))
-        // Several cycles overdue: one payment brings the plan current.
         assertEquals(LocalDate.of(2027, 1, 10), Dates.nextDueAfterHandled(LocalDate.of(2026, 11, 10), 10, LocalDate.of(2026, 12, 18)))
         assertEquals(LocalDate.of(2027, 3, 5), Dates.nextDueAfterHandled(LocalDate.of(2026, 12, 5), 5, LocalDate.of(2027, 2, 20)))
-        // Landing exactly on today rolls on to next month instead of showing "due today" again.
         assertEquals(LocalDate.of(2027, 1, 18), Dates.nextDueAfterHandled(LocalDate.of(2026, 11, 18), 18, LocalDate.of(2026, 12, 18)))
-        // The 31st keeps its billing day across shorter months.
         assertEquals(LocalDate.of(2027, 3, 31), Dates.nextDueAfterHandled(LocalDate.of(2027, 1, 31), 31, LocalDate.of(2027, 2, 28)))
     }
 
     @Test fun `recurrence intervals step by months and roll forward in their own cadence`() {
-        // Quarterly: +3 months from the scheduled date.
         assertEquals(LocalDate.of(2027, 3, 18), Dates.nextDueAfterHandled(LocalDate.of(2026, 12, 18), 18, LocalDate.of(2026, 12, 18), 3))
-        // Yearly: +12 months, whether the plan is due now or in the future.
         assertEquals(LocalDate.of(2027, 12, 18), Dates.nextDueAfterHandled(LocalDate.of(2026, 12, 18), 18, LocalDate.of(2026, 12, 18), 12))
         assertEquals(LocalDate.of(2028, 1, 15), Dates.nextDueAfterHandled(LocalDate.of(2027, 1, 15), 15, LocalDate.of(2026, 12, 18), 12))
-        // Overdue quarterly plan: the next occurrence after today, keeping the quarter rhythm.
         assertEquals(LocalDate.of(2027, 3, 18), Dates.nextDueAfterHandled(LocalDate.of(2026, 9, 18), 18, LocalDate.of(2026, 12, 20), 3))
-        // Roll-forward used on resume / restore keeps the cadence and lands on or after today.
         assertEquals(LocalDate.of(2027, 8, 15), Dates.firstDueFrom(LocalDate.of(2025, 8, 15), 15, LocalDate.of(2026, 12, 18), 12))
         assertEquals(LocalDate.of(2026, 12, 18), Dates.firstDueFrom(LocalDate.of(2026, 9, 18), 18, LocalDate.of(2026, 12, 18), 3))
-        // A future date is left untouched.
         assertEquals(LocalDate.of(2028, 1, 15), Dates.firstDueFrom(LocalDate.of(2028, 1, 15), 15, LocalDate.of(2026, 12, 18), 12))
     }
 }
@@ -646,14 +606,11 @@ class MonthAndYearInsightsTest {
         assertEquals(base.totalPaise, base.everydayPaise)
         assertFalse(base.hasCommitted)
         assertEquals(0, base.committedPercent)
-        // Current month projection = total × days / elapsed days, rounded to the rupee (sample: 17 Dec, 31 days).
         assertEquals(Money.roundToRupee(base.totalPaise * 31 / 17), base.projectedTotalPaise)
         assertTrue(base.projectedTotalPaise > base.totalPaise)
-        // Past and future months carry no projection.
         assertEquals(0L, MonthMath.buildReport(2026, 11, seed.transactions, Categories.seeds(), today, zone).projectedTotalPaise)
         assertEquals(0L, MonthMath.buildReport(2027, 1, seed.transactions, Categories.seeds(), today, zone).projectedTotalPaise)
 
-        // An autopay-linked expense counts as committed; the rest stays everyday.
         val target = seed.transactions.first { it.type == TxnType.EXPENSE }
         val linked = seed.transactions.map { if (it.id == target.id) it.copy(autopayId = "plan-1") else it }
         val planned = MonthMath.buildReport(2026, 12, linked, Categories.seeds(), today, zone)
@@ -663,7 +620,6 @@ class MonthAndYearInsightsTest {
         assertTrue(planned.hasCommitted)
         assertTrue(planned.committedPercent in 1..99)
 
-        // Income linked to a plan never counts as committed spending.
         val incomeTarget = Txn(
             id = "inc-linked", type = TxnType.INCOME, amountPaise = 5_000_000, merchant = "Acme",
             categoryId = Categories.SALARY, note = "",
@@ -673,7 +629,6 @@ class MonthAndYearInsightsTest {
         assertEquals(target.amountPaise, withIncome.committedPaise)
         assertEquals(base.totalPaise, withIncome.totalPaise)
 
-        // The Year splits the same way, and a year without autopay payments has nothing committed.
         val yearBase = YearMath.buildYearReport(2026, seed.transactions, Categories.seeds(), today, zone)
         assertEquals(0L, yearBase.committedPaise)
         assertFalse(yearBase.hasCommitted)
@@ -716,7 +671,7 @@ class CsvImportTest {
         val parsed = CsvImport.parse(sampleCsv(), zone)
         assertNull(parsed.error)
         assertEquals(0, parsed.skipped)
-        assertEquals(26, parsed.rows.size) // 24 sample payments + the special one + salary
+        assertEquals(26, parsed.rows.size)
 
         val special = parsed.rows.first { it.merchant == "Café, \"Best\"" }
         assertEquals(TxnType.EXPENSE, special.type)
@@ -758,7 +713,6 @@ class CsvImportTest {
         assertEquals(125_050L, parsed.rows.single().amountPaise)
         assertEquals("Swiggy", parsed.rows.single().merchant)
 
-        // A file with nothing readable is refused as a whole.
         val allBad = listOf(header, badDate, badAmount).joinToString("\n")
         val refused = CsvImport.parse(allBad, zone)
         assertNotNull(refused.error)

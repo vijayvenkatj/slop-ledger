@@ -7,13 +7,6 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import com.paperledger.core.haptics.Haptics
 import com.paperledger.core.haptics.HapticsController
 
-/**
- * Pixel-first haptics: Compose's [LocalHapticFeedback] routes to `View.performHapticFeedback`,
- * which plays the Pixel linear-motor-tuned constants (KEYBOARD_TAP, SEGMENT_TICK,
- * SEGMENT_FREQUENT_TICK, CONFIRM, REJECT, GESTURE_THRESHOLD_ACTIVATE, GESTURE_END, LONG_PRESS,
- * TEXT_HANDLE_MOVE …) and falls back gracefully on older releases. The platform itself honours
- * the user's system touch-feedback setting; we only check the in-app toggle.
- */
 @Composable
 fun rememberPlatformHaptics(controller: HapticsController): Haptics {
     val platform = LocalHapticFeedback.current
@@ -24,7 +17,6 @@ fun rememberPlatformHaptics(controller: HapticsController): Haptics {
                 try {
                     platform.performHapticFeedback(type)
                 } catch (_: Throwable) {
-                    // Haptics must never break an interaction.
                 }
             }
 

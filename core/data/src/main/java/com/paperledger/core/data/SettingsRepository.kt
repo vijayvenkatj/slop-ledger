@@ -28,19 +28,12 @@ data class LedgerSettings(
     val dailyReminderEnabled: Boolean = false,
     val dailyReminderMinutes: Int = 21 * 60,
     val paymentConfirmationEnabled: Boolean = true,
-    /** Optional monthly ceiling across all expenses; 0 = no overall budget. */
     val monthlyBudgetPaise: Long = 0L,
-    /** Optional per-label ceilings for expense categories (categoryId -> paise). */
     val categoryBudgets: Map<String, Long> = emptyMap(),
-    /** SAF tree URI of the folder that receives an automatic JSON backup, or null when off. */
     val backupFolderUri: String? = null,
-    /** When the automatic backup last succeeded (0 = never). */
     val backupLastAt: Long = 0L,
-    /** True when the most recent automatic backup write failed (folder gone, permission revoked). */
     val backupFailed: Boolean = false,
-    /** Optional monthly amount to keep (what stays of income after spending); 0 = no target. */
     val monthlySavingsTargetPaise: Long = 0L,
-    /** When true, opening the app or returning after a while asks for the device screen lock. */
     val appLockEnabled: Boolean = false,
 )
 
@@ -92,20 +85,15 @@ class SettingsRepository(private val context: Context) {
     suspend fun setDailyMinutes(minutes: Int) = edit { it[Keys.DAILY_MINUTES] = minutes.coerceIn(0, 23 * 60 + 59) }
     suspend fun setPaymentConfirmation(enabled: Boolean) = edit { it[Keys.PAYMENT_CONFIRMATION] = enabled }
 
-    // ---- budgets (optional; 0 / absent means "no budget") ----
-
     suspend fun setMonthlyBudget(paise: Long) = edit { p ->
         if (paise > 0) p[Keys.BUDGET_TOTAL] = paise else p.remove(Keys.BUDGET_TOTAL)
     }
 
-    /** Replaces both budget layers in one write (restore, sample, start over). */
     suspend fun setBudgets(monthlyPaise: Long, categoryBudgets: Map<String, Long>) = edit { p ->
         if (monthlyPaise > 0L) p[Keys.BUDGET_TOTAL] = monthlyPaise else p.remove(Keys.BUDGET_TOTAL)
         val clean = categoryBudgets.filterValues { it > 0L }
         if (clean.isEmpty()) p.remove(Keys.BUDGET_CATEGORIES) else p[Keys.BUDGET_CATEGORIES] = encodeBudgets(clean)
     }
-
-    // ---- savings target (optional monthly goal; 0 = none) ----
 
     suspend fun setSavingsTarget(paise: Long) = edit { p ->
         if (paise > 0L) p[Keys.SAVINGS_TARGET] = paise else p.remove(Keys.SAVINGS_TARGET)
@@ -118,8 +106,6 @@ class SettingsRepository(private val context: Context) {
         if (paise > 0) map[categoryId] = paise else map.remove(categoryId)
         if (map.isEmpty()) p.remove(Keys.BUDGET_CATEGORIES) else p[Keys.BUDGET_CATEGORIES] = encodeBudgets(map)
     }
-
-    // ---- automatic backup ----
 
     suspend fun setBackupFolder(uri: String?) = edit { p ->
         if (uri.isNullOrBlank()) {
@@ -139,7 +125,6 @@ class SettingsRepository(private val context: Context) {
         it[Keys.BACKUP_FAILED] = false
     }
 
-    /** Remembers that a background write failed, so Settings can say so instead of pretending. */
     suspend fun setBackupFailed() = edit { it[Keys.BACKUP_FAILED] = true }
 
     private fun encodeBudgets(map: Map<String, Long>): String =

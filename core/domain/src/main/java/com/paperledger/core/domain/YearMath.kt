@@ -9,20 +9,16 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
-/** One month inside the year report. */
 data class MonthSlice(val month: Int, val totalPaise: Long, val count: Int) {
     val hasSpending: Boolean get() = totalPaise > 0L
 }
 
-/** One merchant inside the year report: total spent and how many payments went to them. */
 data class MerchantShare(val name: String, val paise: Long, val count: Int)
 
-/** Everything The Year needs: totals, twelve month slices, leaders, income and the YoY line. */
 data class YearReport(
     val year: Int,
     val totalPaise: Long,
     val count: Int,
-    /** Twelve entries, January..December; months that have not happened yet are zero. */
     val months: List<MonthSlice>,
     val elapsedMonths: Int,
     val avgPerMonthPaise: Long,
@@ -32,33 +28,20 @@ data class YearReport(
     val shares: List<CategoryShare>,
     val topMerchantName: String?,
     val topMerchantPaise: Long,
-    /** Up to five merchants, biggest total first. */
     val merchants: List<MerchantShare>,
-    /** The single biggest payment of the year, for the "largest payment" stat. */
     val largestTxnPaise: Long,
     val largestTxnName: String?,
     val largestTxnMonth: Int?,
     val largestTxnDay: Int?,
-    /** The month with the most payments (not necessarily the heaviest). */
     val busiestMonth: MonthSlice?,
     val incomePaise: Long,
     val incomeCount: Int,
-    /** Income minus expenses for the year (negative when more went out than came in). */
     val keptPaise: Long,
-    /** Share of income kept, 0..100; null when there is no income or nothing was kept. */
     val keptPct: Int?,
-    /** Monthly budget supplied when building the report; 0 when none was given. */
     val monthlyBudgetPaise: Long = 0L,
-    /**
-     * Elapsed months whose spending stayed at or under [monthlyBudgetPaise]; null when no
-     * budget was supplied or the year hasn't started yet.
-     */
     val monthsWithinBudget: Int? = null,
-    /** Expense total linked to autopay plans ("committed"); the rest is everyday spending. */
     val committedPaise: Long = 0L,
-    /** Savings target for the elapsed months (monthly target × elapsed); 0 when none is set. */
     val savingsTargetPaise: Long = 0L,
-    /** Kept amount as a percentage of the savings target, rounded; null when there is no target. */
     val savingsTargetPct: Int? = null,
     val committedCount: Int = 0,
     val everydayCount: Int = 0,
@@ -66,13 +49,11 @@ data class YearReport(
     val hasExpenses: Boolean get() = totalPaise > 0L
     val hasIncome: Boolean get() = incomePaise > 0L
 
-    /** Everyday spending: everything that wasn't logged from an autopay plan. */
     val everydayPaise: Long get() = totalPaise - committedPaise
     val hasCommitted: Boolean get() = committedPaise > 0L
     val committedPercent: Int get() = if (totalPaise > 0L) Math.round(committedPaise * 100.0 / totalPaise).toInt() else 0
 }
 
-/** Pure, read-only aggregation for the year view. Mirrors MonthMath's rules (largest-remainder shares). */
 object YearMath {
 
     fun buildYearReport(
@@ -156,7 +137,6 @@ object YearMath {
                 if (best == null || slice.totalPaise > best.totalPaise) slice else best
             }
 
-        // Category shares, in the same style as The Month: "Other" stays last, largest first.
         val otherId = Categories.otherFor(TxnType.EXPENSE)
         val entries = byCategory.mapNotNull { (id, amount) -> categoryById[id]?.let { it to amount } }
         val sorted = entries.filter { it.first.id != otherId }
@@ -220,6 +200,5 @@ object YearMath {
         )
     }
 
-    /** Short month name for the twelve columns, e.g. ["Jan", "Feb", …]. */
     fun monthInitials(): List<String> = (1..12).map { Dates.monthShort(it) }
 }

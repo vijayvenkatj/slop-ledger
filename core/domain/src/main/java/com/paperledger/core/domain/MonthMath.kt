@@ -23,14 +23,11 @@ data class MonthReport(
     val month: Int,
     val totalPaise: Long,
     val count: Int,
-    /** Expense total for each day of the month (index 0 = day 1). */
     val dailyTotals: List<Long>,
     val prevYear: Int,
     val prevMonth: Int,
     val prevTotalPaise: Long,
-    /** Whole-percent change vs previous month; null when previous month has no expenses. */
     val comparisonPct: Int?,
-    /** Days elapsed so far (current month), full month (past), 0 (future). */
     val elapsedDays: Int,
     val avgPerElapsedDayPaise: Long,
     val noSpendDays: Int,
@@ -38,9 +35,7 @@ data class MonthReport(
     val maxDayPaise: Long,
     val shares: List<CategoryShare>,
     val dayCount: Int,
-    /** Expense total linked to autopay plans ("committed"); the rest is everyday spending. */
     val committedPaise: Long = 0L,
-    /** Projected month-end total from the pace so far (current month only; 0 otherwise). */
     val projectedTotalPaise: Long = 0L,
     val dailyCounts: List<Int> = List(dayCount) { 0 },
     val committedCount: Int = 0,
@@ -49,11 +44,9 @@ data class MonthReport(
     val hasExpenses: Boolean get() = totalPaise > 0
     val isFutureMonth: Boolean get() = elapsedDays == 0
 
-    /** Everyday spending: everything that wasn't logged from an autopay plan. */
     val everydayPaise: Long get() = totalPaise - committedPaise
     val hasCommitted: Boolean get() = committedPaise > 0L
 
-    /** Share of the month's spending that came from autopay plans, 0..100. */
     val committedPercent: Int get() = if (totalPaise > 0L) Math.round(committedPaise * 100.0 / totalPaise).toInt() else 0
 
     fun barFor(day: Int): Long = dailyTotals.getOrElse(day - 1) { 0L }
@@ -98,7 +91,6 @@ object MonthMath {
         val committed = expenseTxns.filter { it.autopayId != null }.sumOf { it.amountPaise }
         val committedCount = expenseTxns.count { it.autopayId != null }
         val everydayCount = expenseTxns.size - committedCount
-        // Current month only: what the month is on track for at the pace so far.
         val projected = if (ym == currentYm && elapsed > 0 && total > 0L) {
             Money.roundToRupee(total * days / elapsed)
         } else 0L
@@ -120,7 +112,6 @@ object MonthMath {
         }
         val noSpend = (1..elapsed.coerceAtMost(days)).count { daily[it - 1] == 0L }
 
-        // Category totals (expenses only), keyed by category id.
         val totalsByCategory = LinkedHashMap<String, Long>()
         val countsByCategory = HashMap<String, Int>()
         for (t in expenseTxns) {
@@ -194,9 +185,6 @@ object MonthMath {
             .map { MerchantShare(it.key, it.value, counts[it.key] ?: 0) }
     }
 
-    /**
-     * Largest-remainder rounding: whole percentages that sum to exactly 100 when total > 0.
-     */
     fun allocatePercents(amounts: List<Long>, total: Long): List<Int> {
         if (amounts.isEmpty() || total <= 0) return amounts.map { 0 }
         val exact = amounts.map { it * 100.0 / total }
@@ -218,11 +206,6 @@ object MonthMath {
         return floors
     }
 
-    /**
-     * Epoch-millis range covering a calendar month in [zone] (DST-safe: both ends are local
-     * midnights). Compute it once per loop and test `timestamp in range` — no per-transaction
-     * Instant.atZone conversion.
-     */
     fun monthRange(ym: YearMonth, zone: ZoneId = ZoneId.systemDefault()): LongRange {
         val start = ym.atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
         val end = ym.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
@@ -232,7 +215,6 @@ object MonthMath {
     private fun dayOfMonth(timestamp: Long, zone: ZoneId): Int =
         com.paperledger.core.date.Dates.dateOfMillis(timestamp, zone).dayOfMonth
 
-    /** Pulse foot labels, e.g. ["1 Dec", "8", "15", "22", "29", "31 Dec"]. */
     fun pulseFootLabels(year: Int, month: Int): List<String> {
         val last = YearMonth.of(year, month).lengthOfMonth()
         val short = com.paperledger.core.date.Dates.monthShort(month)
@@ -245,7 +227,6 @@ object MonthMath {
         }
     }
 
-    /** Days that carry a tick label on the pulse: 1, 8, 15, 22, 29 and the last day of the month. */
     fun pulseFootDays(year: Int, month: Int): List<Int> {
         val last = YearMonth.of(year, month).lengthOfMonth()
         return listOf(1, 8, 15, 22, 29).filter { it < last } + last

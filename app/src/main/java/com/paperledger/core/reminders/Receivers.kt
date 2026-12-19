@@ -19,7 +19,6 @@ private val receiverScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
 private fun Context.container() = (applicationContext as PaperLedgerApp).container
 
-/** Fires at 09:00 the day before a renewal and on the due date. */
 class AutopayReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val pending = goAsync()
@@ -48,7 +47,6 @@ class AutopayReminderReceiver : BroadcastReceiver() {
     }
 }
 
-/** Fires at the user's chosen time each day, posts the nudge and schedules tomorrow's. */
 class DailyNudgeReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val pending = goAsync()
@@ -59,7 +57,6 @@ class DailyNudgeReceiver : BroadcastReceiver() {
                 if (!container.settings.current().dailyReminderEnabled) return@launch
                 Notifications.postDailyNudge(appContext)
             } finally {
-                // Rebuild alarms so the next day's nudge is queued (idempotent, no duplicates).
                 try {
                     appContext.container().reminders.scheduleAll()
                 } catch (_: Exception) {
@@ -70,7 +67,6 @@ class DailyNudgeReceiver : BroadcastReceiver() {
     }
 }
 
-/** Handles the notification actions: Mark paid, Skip, and the daily nudge's Remind tomorrow. */
 class NotificationActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
@@ -109,11 +105,6 @@ class NotificationActionReceiver : BroadcastReceiver() {
     }
 }
 
-/**
- * "Remind tomorrow" on the daily nudge: fires [DailyNudgeReceiver] once, 24 hours from now. The
- * snooze uses its own alarm slot that the regular rebuild never cancels, so it survives edits
- * to the reminder time and simply fades out after it fires.
- */
 private fun scheduleDailySnooze(context: Context) {
     val am = context.getSystemService(AlarmManager::class.java) ?: return
     val triggerAt = System.currentTimeMillis() + 24L * 60L * 60L * 1000L
@@ -133,7 +124,6 @@ private fun scheduleDailySnooze(context: Context) {
     }
 }
 
-/** Rebuilds alarms after reboot, time/timezone changes, app update or exact-alarm permission grant. */
 class RescheduleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val pending = goAsync()

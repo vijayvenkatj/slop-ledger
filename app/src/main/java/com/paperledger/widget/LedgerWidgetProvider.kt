@@ -24,20 +24,8 @@ import kotlinx.coroutines.runBlocking
 import java.time.LocalDate
 import java.util.Locale
 
-/**
- * Shared plumbing for Paper Ledger's home-screen widgets (the 4×2 "Today" card and the compact
- * 2×2 square). Both render the same [WidgetFigures] from the pure [WidgetMath]:
- *
- * - RemoteViews only, no extra dependencies; the numbers use the system serif with tabular
- *   figures, the closest match to Newsreader a launcher widget can use.
- * - While the app is alive, MainViewModel pushes freshly computed figures into an in-process
- *   cache before asking the provider to redraw, so logging a payment never makes the widget
- *   reopen the database. Only when the system wakes a provider cold (first placement, periodic
- *   30-minute tick, after a force-stop) does it read Room once on a background thread.
- */
 abstract class LedgerWidgetBase : AppWidgetProvider() {
 
-    /** On Android 12+ the launcher may apply this class's rounded-corner treatment. */
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         val pending = goAsync()
         val appContext = context.applicationContext
@@ -61,28 +49,20 @@ abstract class LedgerWidgetBase : AppWidgetProvider() {
         }
     }
 
-    /** Builds the RemoteViews for this widget's layout. Runs on a background thread. */
     protected abstract fun bind(context: Context, figures: WidgetFigures, today: LocalDate): RemoteViews
 
     companion object {
         const val ACTION_REFRESH = "com.paperledger.widget.REFRESH"
 
-        /** How long pushed figures are trusted before a provider re-reads the database. */
         private const val CACHE_TTL_MS = 10_000L
 
         @Volatile private var cachedFigures: WidgetFigures? = null
         @Volatile private var cachedToday: LocalDate? = null
         @Volatile private var cachedAt: Long = 0L
 
-        /** The widgets this app hosts, in placement-picker order. */
         internal fun providerClasses(): List<Class<out LedgerWidgetBase>> =
             listOf(LedgerWidgetProvider::class.java, LedgerCompactWidgetProvider::class.java)
 
-        /**
-         * Called by the app whenever the ledger or the budget changes. Cheap no-op when no
-         * widget of any size is placed; otherwise caches [figures] and asks each placed
-         * provider to redraw.
-         */
         fun updateAll(context: Context, figures: WidgetFigures, today: LocalDate) {
             val manager = AppWidgetManager.getInstance(context) ?: return
             val placed = providerClasses().filter {
@@ -106,7 +86,6 @@ abstract class LedgerWidgetBase : AppWidgetProvider() {
 
         private fun loadFigures(context: Context, today: LocalDate): WidgetFigures {
             freshCachedFigures(today)?.let { return it }
-            // Cold path: read the ledger and settings once, off the main thread.
             return runCatching {
                 runBlocking {
                     val prefs = runCatching { SettingsRepository(context).current() }.getOrDefault(LedgerSettings())
@@ -135,10 +114,6 @@ abstract class LedgerWidgetBase : AppWidgetProvider() {
     }
 }
 
-/**
- * The 4×2 "Today" card: wordmark, month spend, one quiet line with today's figure and the
- * budget remainder, and a "+ Add" pill that opens the Add payment sheet directly.
- */
 class LedgerWidgetProvider : LedgerWidgetBase() {
 
     override fun bind(context: Context, figures: WidgetFigures, today: LocalDate): RemoteViews {
@@ -149,9 +124,6 @@ class LedgerWidgetProvider : LedgerWidgetBase() {
         )
         views.setTextViewText(R.id.widget_spent, Money.formatRupees(figures.monthSpentPaise))
 
-        // One quiet sub line: today's figure, plus what remains of the budget when one is set.
-        // On a day with both money out and money in, the two figures take the line and the
-        // budget rests until the next day.
         var subColor = SUB_COLOR
         val bothToday = figures.todayIncomePaise > 0 && figures.todaySpentPaise > 0
         val todayText = when {
@@ -189,10 +161,6 @@ class LedgerWidgetProvider : LedgerWidgetBase() {
     }
 }
 
-/**
- * The compact 2×2 square: month name, spend, today's figure and the same one-tap "+ Add" pill.
- * No budget line here on purpose — the square stays calm; the 4×2 card carries the budget.
- */
 class LedgerCompactWidgetProvider : LedgerWidgetBase() {
 
     override fun bind(context: Context, figures: WidgetFigures, today: LocalDate): RemoteViews {

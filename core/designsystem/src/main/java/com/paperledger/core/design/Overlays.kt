@@ -66,28 +66,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Sheet drag: distance (fraction of sheet height) and fling speed that commit a dismissal. */
 private const val SHEET_COMMIT_FRACTION = 0.28f
 private const val SHEET_FLING_FRACTION_PER_SEC = 1.8f
 
-/** Hysteresis so the threshold tick doesn't flicker when a finger hovers at the line. */
 private const val SHEET_HYSTERESIS = 0.06f
 
-/**
- * Bottom sheet in the Paper Ledger style: custom Dialog (no Material surface), ink scrim at 46%,
- * paper panel with 28dp top corners, drag handle, spring rise.
- *
- * One [Animatable] "shown" value (0 = below the screen, 1 = at rest) drives every input:
- * - opening (spring settle),
- * - programmatic close via [closeSignal] (slide down, then [onDismissRequest]),
- * - dragging the handle (or the whole panel for sheets without scroll / text fields) down —
- *   with a soft rubber-band when pulled up, a haptic tick when crossing the dismiss threshold,
- *   fling or distance commit, and a spring back otherwise,
- * - Android's predictive back gesture on API 34+: the sheet follows the finger and the previous
- *   screen is revealed underneath; cancelling springs it back.
- *
- * All transforms are read inside `graphicsLayer`, so finger tracking never recomposes the sheet.
- */
 @Composable
 fun LedgerSheet(
     onDismissRequest: () -> Unit,
@@ -110,15 +93,12 @@ fun LedgerSheet(
         val scope = rememberCoroutineScope()
         val currentOnDismiss by rememberUpdatedState(onDismissRequest)
 
-        // 0 = hidden below the screen, 1 = resting in place. Never read during composition.
         val shown = remember { Animatable(0f) }
-        // Extra downward travel in px added on top of [shown] while a finger drags the sheet.
         val drag = remember { Animatable(0f) }
         var heightPx by remember { mutableIntStateOf(0) }
         var leaving by remember { mutableStateOf(false) }
         var crossed by remember { mutableStateOf(false) }
 
-        /** Commit slides the sheet out and reports; cancel springs an unfinished drag back. */
         fun settle(commit: Boolean, flingVelocity: Float = 0f, gesture: Boolean = false) {
             if (leaving) return
             scope.launch {
@@ -126,7 +106,6 @@ fun LedgerSheet(
                     leaving = true
                     if (gesture) haptics.settle()
                     val h = heightPx.coerceAtLeast(1).toFloat()
-                    // Fold the drag into [shown] so the exit continues from where the finger left it.
                     val next = (shown.value - drag.value / h).coerceIn(0f, 1f)
                     shown.snapTo(next)
                     drag.snapTo(0f)
@@ -141,13 +120,11 @@ fun LedgerSheet(
         LaunchedEffect(Unit) {
             shown.animateTo(1f, PaperMotion.sheetEnter)
         }
-        // Programmatic closes (after Save, Done, etc.) slide down before reporting.
         LaunchedEffect(closeSignal) {
             if (closeSignal > 0) settle(commit = true)
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            // Android 14+: the sheet follows the system back gesture, revealing the page underneath.
             PredictiveBackHandler(enabled = !leaving) { events ->
                 try {
                     events.collect { event ->
@@ -160,7 +137,6 @@ fun LedgerSheet(
                             crossed = false
                         }
                     }
-                    // Gesture committed: the sheet is already off-screen at progress 1.
                     if (!leaving) {
                         leaving = true
                         haptics.settle()
@@ -176,12 +152,10 @@ fun LedgerSheet(
             BackHandler(enabled = !leaving) { settle(commit = true) }
         }
 
-        // Drag from the handle (and the whole panel when the sheet has nothing scrollable in it).
         val dragState = rememberDraggableState { delta ->
             if (!leaving && heightPx > 0) {
                 val h = heightPx.toFloat()
                 val total = (1f - shown.value) * h + drag.value + delta
-                // Soft rubber-band when pulled up past rest; hard stop at fully dismissed.
                 val clamped = if (total < 0f) (total * 0.15f).coerceAtLeast(-h * 0.05f) else total
                 scope.launch { drag.snapTo(clamped - (1f - shown.value) * h) }
                 val p = (clamped / h).coerceIn(0f, 1f)
@@ -207,7 +181,6 @@ fun LedgerSheet(
         )
 
         Box(Modifier.fillMaxSize()) {
-            // Scrim: opacity follows the sheet (enter, drag, predictive back) in the draw phase.
             Box(
                 Modifier
                     .fillMaxSize()
@@ -244,15 +217,11 @@ fun LedgerSheet(
                     )
                     .imePadding()
                     .then(if (dragWholePanel) dragModifier else Modifier)
-                    // Blank areas of the sheet must swallow taps; otherwise they fall through
-                    // to the scrim behind and dismiss the sheet.
                     .pointerInput(Unit) { detectTapGestures { } }
                     .background(Ledger.Paper, shape)
                     .navigationBarsPadding()
                     .padding(start = 24.dp, end = 24.dp, top = 6.dp, bottom = 24.dp),
             ) {
-                // 36dp drag handle strip: the grabber for every sheet, the only drag surface for
-                // sheets that scroll or hold a text field. A quiet × sits at the right edge.
                 Box(
                     Modifier.fillMaxWidth().height(36.dp).then(dragModifier),
                     contentAlignment = Alignment.Center,
@@ -287,11 +256,6 @@ fun LedgerSheet(
     }
 }
 
-/**
- * Paper-styled confirmation dialog for destructive actions. Own scrim fade, a small scale/rise
- * on the card, spring entrance, short exit that always finishes before `onConfirm` / `onDismiss`
- * runs, and predictive-back progress on Android 14+.
- */
 @Composable
 fun ConfirmDialog(
     title: String,
@@ -314,7 +278,6 @@ fun ConfirmDialog(
         val scope = rememberCoroutineScope()
         val currentConfirm by rememberUpdatedState(onConfirm)
         val currentDismiss by rememberUpdatedState(onDismiss)
-        // 1 = hidden (faded, slightly smaller, a touch lower), 0 = at rest.
         val fraction = remember { Animatable(1f) }
         var leaving by remember { mutableStateOf(false) }
 
@@ -409,8 +372,6 @@ fun ConfirmDialog(
     }
 }
 
-// ------------------------------------------------------------------ snackbar
-
 data class SnackState(
     val id: Long,
     val message: String,
@@ -436,7 +397,6 @@ class SnackbarController {
 
 val LocalSnackbar = staticCompositionLocalOf<SnackbarController> { error("SnackbarController not provided") }
 
-/** Quiet undo bar that floats above the persistent tab bar. */
 @Composable
 fun BoxScope.SnackbarHost(
     controller: SnackbarController,

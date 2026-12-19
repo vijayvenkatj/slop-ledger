@@ -1,6 +1,5 @@
 package com.paperledger.core.model
 
-
 enum class TxnType(val key: String, val label: String) {
     EXPENSE("expense", "Expense"),
     INCOME("income", "Income");
@@ -40,11 +39,8 @@ data class Autopay(
     val paused: Boolean,
     val reminderEnabled: Boolean,
     val lastPaidAt: Long?,
-    /** Expense plans are bills to pay; income plans are recurring money coming in (salary). */
     val type: TxnType = TxnType.EXPENSE,
-    /** How often the plan repeats, in months: 0 = once, 1 monthly, 3 quarterly, 12 yearly, 2–60 custom. */
     val intervalMonths: Int = 1,
-    /** When a one-time plan was paid or skipped; null for active plans and recurring plans. */
     val completedAt: Long? = null,
 ) {
     val isIncome: Boolean get() = type == TxnType.INCOME
@@ -57,7 +53,6 @@ data class MerchantRule(
     val categoryId: String,
 )
 
-/** Everything the UI needs to label a transaction. */
 data class LedgerSnapshot(
     val categories: List<Category> = emptyList(),
     val transactions: List<Txn> = emptyList(),
@@ -74,5 +69,4 @@ fun LedgerSnapshot.category(id: String?): Category? = categories.firstOrNull { i
 fun Txn.displayName(categories: List<Category>): String =
     merchant.trim().ifEmpty { categories.firstOrNull { it.id == categoryId }?.name ?: "Payment" }
 
-/** Normalised key used by merchant rules: trimmed, case-insensitive exact match. */
 fun merchantKey(merchant: String): String = merchant.trim().lowercase()

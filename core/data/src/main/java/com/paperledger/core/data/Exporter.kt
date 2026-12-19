@@ -25,17 +25,12 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-/**
- * Manual export: CSV for spreadsheets, JSON snapshot for a future restore.
- * No storage permission is needed — the user picks the destination via the system file picker.
- */
 object Exporter {
 
     const val FORMAT_NAME = "paper-ledger-snapshot"
     const val FORMAT_VERSION = 1
     const val SCHEMA_VERSION = 1
 
-    /** One reusable, pretty-printing Json instance: building one per export is needlessly slow. */
     private val PrettyJson = Json { prettyPrint = true }
 
     fun csv(snapshot: LedgerSnapshot, zone: ZoneId = ZoneId.systemDefault()): String {
@@ -71,11 +66,6 @@ object Exporter {
         return if (needs) "\"" + value.replace("\"", "\"\"") + "\"" else value
     }
 
-    /**
-     * Full JSON backup. [plan] (optional) carries the budget ceilings, so a restore puts the
-     * ledger back exactly as it was — not just the payments, also the quiet limits around them.
-     * The settings ride inside `data`, so the checksum covers them too.
-     */
     fun json(
         snapshot: LedgerSnapshot,
         plan: BackupPlanSettings? = null,
@@ -150,11 +140,6 @@ object Exporter {
         }.let { PrettyJson.encodeToString(JsonObject.serializer(), it) }
     }
 
-    /**
-     * Reads a JSON backup produced by [json]: checks the format, version and SHA-256 checksum,
-     * then rebuilds the snapshot. Anything malformed or tampered with is rejected with a reason
-     * that can be shown to the user; nothing here touches the database.
-     */
     fun parseBackup(text: String): BackupCheck {
         val root = runCatching { Json.parseToJsonElement(text) as? JsonObject }.getOrNull()
             ?: return BackupCheck.Invalid("That file isn't a Paper Ledger backup.")
@@ -176,8 +161,6 @@ object Exporter {
         if (!checksum.equals(actual, ignoreCase = true)) {
             return BackupCheck.Invalid("The backup's checksum doesn't match. The file may be incomplete or edited.")
         }
-        // Every section must be present and well-formed: nothing is skipped silently, so a
-        // damaged file can never preview as a smaller, valid-looking ledger.
         val catArr = data["categories"] as? JsonArray
             ?: return BackupCheck.Invalid("The backup file is incomplete.")
         val txnArr = data["transactions"] as? JsonArray
@@ -265,8 +248,6 @@ object Exporter {
             return BackupCheck.Invalid("The backup has duplicate merchant rules.")
         }
 
-        // Optional settings block (added after format v1 shipped): older backups simply don't
-        // have it. When present it must be well-formed, and its checksum was verified above.
         val settingsEl = data["settings"]
         val plan: BackupPlanSettings? = when {
             settingsEl == null || settingsEl is JsonNull -> null
@@ -289,7 +270,6 @@ object Exporter {
                 }
                 val savings = settingsEl.long("monthlySavingsTargetPaise") ?: 0L
                 if (savings < 0L) return BackupCheck.Invalid("The budget settings in the backup are damaged.")
-                // A budget for a label that isn't in this backup can't mean anything: drop it.
                 val labelIds = categories.map { it.id }.toSet()
                 BackupPlanSettings(monthly, budgets.filterKeys { it in labelIds }, savings)
             }
@@ -328,7 +308,6 @@ object Exporter {
     }
 }
 
-/** Budget ceilings that travel with a backup (optional: older backups don't carry them). */
 data class BackupPlanSettings(
     val monthlyBudgetPaise: Long = 0L,
     val categoryBudgets: Map<String, Long> = emptyMap(),
@@ -337,7 +316,6 @@ data class BackupPlanSettings(
     val isEmpty: Boolean get() = monthlyBudgetPaise <= 0L && categoryBudgets.isEmpty() && monthlySavingsTargetPaise <= 0L
 }
 
-/** Outcome of reading a JSON backup before it is applied. */
 sealed interface BackupCheck {
     data class Valid(
         val snapshot: LedgerSnapshot,

@@ -6,7 +6,6 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 
-/** One payment read from a Paper Ledger CSV export, ready to be added to the ledger. */
 data class CsvImportRow(
     val type: TxnType,
     val amountPaise: Long,
@@ -17,7 +16,6 @@ data class CsvImportRow(
     val date: LocalDate,
 )
 
-/** Everything the Import CSV sheet needs to know before anything is written. */
 data class CsvImportPreview(
     val rows: List<CsvImportRow> = emptyList(),
     val skipped: Int = 0,
@@ -25,19 +23,11 @@ data class CsvImportPreview(
     val totalIncomePaise: Long = 0L,
     val firstDate: LocalDate? = null,
     val lastDate: LocalDate? = null,
-    /** Set when the file as a whole can't be imported (wrong format or nothing readable). */
     val error: String? = null,
 ) {
     val isEmpty: Boolean get() = rows.isEmpty()
 }
 
-/**
- * Reads the CSV written by [Exporter.csv]: the header `date,time,type,amount,merchant,category,note,autopay,source`
- * followed by one payment per row. Quoted fields may contain commas, quotes (`""`) and line
- * breaks. Nothing here touches the database: rows that can't be read are counted and skipped, a
- * wrong header rejects the whole file with a reason the sheet can show, and only the caller
- * decides whether to import.
- */
 object CsvImport {
 
     private val HEADER = listOf("date", "time", "type", "amount", "merchant", "category", "note", "autopay", "source")
@@ -52,7 +42,7 @@ object CsvImport {
         var skipped = 0
         for (index in 1 until records.size) {
             val rec = records[index]
-            if (rec.size == 1 && rec[0].isBlank()) continue // trailing blank line
+            if (rec.size == 1 && rec[0].isBlank()) continue
             val row = parseRow(rec, zone)
             if (row == null) skipped++ else rows.add(row)
         }
@@ -92,7 +82,6 @@ object CsvImport {
         )
     }
 
-    /** "HH:mm", "H:mm" or "HH:mm:ss"; seconds are accepted and dropped. */
     private fun parseTime(raw: String): LocalTime? {
         if (raw.isEmpty()) return null
         val parts = raw.split(':')
@@ -107,7 +96,6 @@ object CsvImport {
         return LocalTime.of(h, m)
     }
 
-    /** "1234.50", "+1234.50" or "₹1,234.50" → paise; anything else is unreadable. */
     private fun parseAmount(raw: String): Long? {
         val cleaned = raw.trim().removePrefix("+").trim().removePrefix("₹").replace(",", "").trim()
         if (cleaned.isEmpty() || !cleaned.all { it.isDigit() || it == '.' }) return null
@@ -121,7 +109,6 @@ object CsvImport {
         return rupees * 100 + paise
     }
 
-    /** RFC-4180-style records: quoted fields keep commas, quotes (`""` → `"`) and line breaks. */
     private fun readRecords(text: String): List<List<String>> {
         val records = ArrayList<List<String>>()
         var record = ArrayList<String>()
@@ -147,7 +134,6 @@ object CsvImport {
             }
             when (c) {
                 '"' -> {
-                    // A quote only opens a quoted field at the start of that field.
                     if (field.isEmpty()) inQuotes = true else field.append(c)
                     i++
                 }
@@ -174,7 +160,6 @@ object CsvImport {
             record.add(field.toString())
             records.add(record)
         }
-        // A file ending in a newline leaves no phantom empty record; drop a lone blank one anyway.
         while (records.isNotEmpty()) {
             val last = records.last()
             if (last.size == 1 && last[0].isEmpty()) records.removeAt(records.size - 1) else break

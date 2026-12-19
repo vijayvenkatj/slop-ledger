@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Local-only app: no INTERNET permission, ever. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -28,15 +27,11 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Long-press shortcuts on the launcher icon: Add payment · Autopay · The Month. -->
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity>
 
-        <!-- Old 4×2 "Today" widget (month spend, today, budget line, one-tap add). Switched off
-             in favour of the compact 2×2 square below: it no longer appears in the widget picker
-             and any placed copy is removed. Flip android:enabled back to "true" to bring it back. -->
         <receiver
             android:name="com.paperledger.widget.LedgerWidgetProvider"
             android:enabled="false"
@@ -50,7 +45,6 @@
                 android:resource="@xml/ledger_widget_info" />
         </receiver>
 
-        <!-- Compact 2×2 widget: month name, spend, today's figure and one-tap add. -->
         <receiver
             android:name="com.paperledger.widget.LedgerCompactWidgetProvider"
             android:exported="true"
@@ -63,7 +57,6 @@
                 android:resource="@xml/ledger_compact_widget_info" />
         </receiver>
 
-        <!-- Quick Settings tile: jumps straight into the Add payment sheet. -->
         <service
             android:name="com.paperledger.widget.LedgerTileService"
             android:exported="true"

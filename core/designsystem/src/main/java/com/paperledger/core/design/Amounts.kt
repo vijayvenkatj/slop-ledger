@@ -31,12 +31,6 @@ import androidx.compose.ui.semantics.contentDescription
 import com.paperledger.core.money.Money
 import kotlin.math.roundToInt
 
-/**
- * Serif amount with a smaller muted rupee glyph raised above the baseline, as in the boards:
- *   ₹ 12,400  (rupee at ~53% of digit size, lifted so its top sits level with the digit tops).
- * Digits use proportional lining figures (`pnum`): "1" is narrower than "0", so ₹12,400 reads
- * evenly instead of gappy — tabular figures stay for columns (see [RowAmount]).
- */
 @Composable
 fun BigAmount(
     text: String,
@@ -52,7 +46,6 @@ fun BigAmount(
     raise: Dp? = null,
     family: FontFamily = SerifDisplayFamily,
 ) {
-    // Seat the smaller rupee glyph so its top sits level with the digit tops (as in the boards).
     val lift: Dp = raise ?: ((digitSize - rupeeSize) * 0.67f - 0.5f).coerceAtLeast(0f).dp
     Row(modifier = modifier, verticalAlignment = Alignment.Bottom) {
         Text(
@@ -86,10 +79,6 @@ fun BigAmount(
     }
 }
 
-/**
- * Serif row amount: ₹1,299 (with optional leading + for income). The rupee glyph is a quiet
- * muted 11.5sp at ~64% of the 18sp digits; digits are tabular so amounts align down the column.
- */
 @Composable
 fun RowAmount(
     text: String,
@@ -120,14 +109,6 @@ fun RowAmount(
     }
 }
 
-/**
- * [BigAmount] with a restrained count: when [amountPaise] changes while the figure is on screen
- * (a payment saved, a plan added, paused or deleted elsewhere), it counts from whatever is
- * currently shown to the new total over 400ms with a decelerating curve; a change mid-count
- * simply retargets from the current value. It never counts on first composition, so opening a
- * tab, returning to Home or the first snapshot load all land on the final figure immediately.
- * Screen readers always hear the final amount, never an intermediate frame.
- */
 @Composable
 fun AnimatedBigAmount(
     amountPaise: Long,
@@ -149,8 +130,6 @@ fun AnimatedBigAmount(
         anim.animateTo(amountPaise.toFloat(), tween(durationMs, easing = FastOutSlowInEasing))
         atRest = true
     }
-    // During the count, round to whole rupees so the digits don't flicker through paise;
-    // at rest return the exact target (so sub-rupee amounts still show their paise).
     val shown = if (atRest) amountPaise else (anim.value / 100f).roundToInt().toLong() * 100L
     Box(modifier.clearAndSetSemantics { contentDescription = "$prefix₹${Money.formatAmount(amountPaise)}" }) {
         BigAmount(

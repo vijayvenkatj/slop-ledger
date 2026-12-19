@@ -20,18 +20,11 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/**
- * Schedules autopay reminders (day before + due date, 09:00 local) and the daily nudge.
- * AlarmManager is used because the times are fixed; WorkManager alone is too inexact.
- * Alarms are rebuilt from the database whenever anything changes, so there are no duplicates.
- */
 class ReminderScheduler(context: Context, private val appContext: Context = context.applicationContext) {
 
     private val alarmManager: AlarmManager? = appContext.getSystemService(AlarmManager::class.java)
     private val prefs = appContext.getSharedPreferences("reminder_alarms", Context.MODE_PRIVATE)
 
-    // One scheduler per process: serialise rebuilds so a receiver, a save and the undo of a
-    // save can never cancel each other's alarms mid-flight.
     private val mutex = Mutex()
 
     private val repository: LedgerRepository
@@ -39,14 +32,7 @@ class ReminderScheduler(context: Context, private val appContext: Context = cont
     private val settingsRepository
         get() = (appContext as com.paperledger.PaperLedgerApp).container.settings
 
-    /**
-     * Cancels every alarm this app scheduled and schedules them fresh from current data.
-     * Runs on the IO dispatcher: it touches DataStore, the snapshot and AlarmManager, and
-     * callers (save, mark paid, undo, toggles) must never wait on it from the main thread.
-     */
     suspend fun scheduleAll(now: LocalDateTime = LocalDateTime.now()) = withContext(Dispatchers.IO + NonCancellable) {
-        // NonCancellable: once the old alarms are cancelled the new set must be written, even
-        // if the calling ViewModel goes away mid-reschedule.
         mutex.withLock {
         val tracked = mutableSetOf<String>()
         cancelTracked()
@@ -88,7 +74,6 @@ class ReminderScheduler(context: Context, private val appContext: Context = cont
                 }
             }
         }
-        // One commit for the whole reschedule.
         prefs.edit().putStringSet(KEY_SET, tracked).apply()
         }
     }

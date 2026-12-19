@@ -10,7 +10,6 @@ import com.paperledger.MainActivity
 import com.paperledger.R
 import com.paperledger.core.reminders.Notifications
 
-/** Quick Settings tile: one tap from the shade straight into the Add payment sheet. */
 class LedgerTileService : TileService() {
 
     override fun onStartListening() {

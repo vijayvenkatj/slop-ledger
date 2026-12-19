@@ -12,12 +12,6 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.util.UUID
 
-/**
- * The December ledger from the approved v2 boards, used by "Load sample ledger".
- * Totals are exact: ₹12,400 across 24 payments, categories 4,836 / 2,604 / 1,488 /
- * 1,364 / 744 / 1,364, heaviest day 5 Dec ₹1,904, two no-spend days.
- * Rows are placed in the month of [today], ending on today, so the prototype always looks alive.
- */
 object SampleData {
 
     data class Seed(
@@ -79,14 +73,8 @@ object SampleData {
         "Airtel Postpaid" to Categories.BILLS,
     )
 
-    /** The boards were drawn on the 17th; the sample keeps that shape and lets its last day land on today. */
     private const val ANCHOR_DAY = 17
 
-    /**
-     * The sample date for a board row on [day] of the anchor month: shifted so the anchor's
-     * 17th becomes [today], clamped to the 1st when today falls early in the month so every
-     * row stays inside the current month and the final day is always today.
-     */
     fun sampleDate(today: LocalDate, day: Int): LocalDate {
         val first = today.withDayOfMonth(1)
         val shifted = today.plusDays((day - ANCHOR_DAY).toLong())
@@ -130,7 +118,6 @@ object SampleData {
     }
 }
 
-/** Stable ids for the seeded default categories. */
 object Categories {
     const val FOOD = "cat_expense_food"
     const val GROCERIES = "cat_expense_groceries"

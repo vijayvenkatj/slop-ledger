@@ -41,10 +41,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-/**
- * The month pulse: one hairline bar per day, today in terracotta, zero/future days as
- * 2dp ticks, dashed average line. Used small on Home and large on The Month.
- */
 @Composable
 fun MonthPulse(
     report: MonthReport,
@@ -58,10 +54,6 @@ fun MonthPulse(
     val haptics = LocalHaptics.current
     val plotHeight: Dp = if (large) 58.dp else 34.dp
     val barWidth: Dp = if (large) 5.dp else 4.dp
-    // First appearance: bars breathe in from the baseline once (460ms small / 620ms large).
-    // Afterwards, when the month's data changes (a payment saved or deleted), bar heights morph
-    // from what is currently drawn to the new figures over 320ms instead of replaying the
-    // entrance. Both values are read only in the draw phase, so neither animation recomposes.
     val reveal = remember { Animatable(1f) }
     LaunchedEffect(Unit) {
         reveal.snapTo(0f)
@@ -74,13 +66,11 @@ fun MonthPulse(
         val next = report.dailyTotals
         if (next == toTotals) return@LaunchedEffect
         if (next.size != toTotals.size) {
-            // Different month shape: snap quietly; the entrance animation owns first appearance.
             fromTotals = next
             toTotals = next
             morph.snapTo(1f)
             return@LaunchedEffect
         }
-        // Begin from whatever is on screen right now (a second change mid-morph retargets cleanly).
         val t = morph.value.coerceIn(0f, 1f)
         fromTotals = toTotals.indices.map { i -> fromTotals[i] + ((toTotals[i] - fromTotals[i]) * t).roundToInt().toLong() }
         toTotals = next
@@ -112,7 +102,6 @@ fun MonthPulse(
                     if (onDayClick != null) {
                         Modifier.pointerInput(report, onDayClick) {
                             detectTapGestures { pos ->
-                                // Nearest bar to the finger; only elapsed days respond.
                                 val n = report.dayCount
                                 val bw = barWidth.toPx()
                                 val step = if (n > 1) (size.width - bw) / (n - 1) else 1f
@@ -137,8 +126,6 @@ fun MonthPulse(
             val n = report.dayCount
             val grow = reveal.value.coerceIn(0f, 1f)
             val usable = h - 2.dp.toPx()
-            // What each bar shows right now: the morph between the previous figures and the
-            // latest ones (draw-phase read only, so morphing never recomposes).
             val m = morph.value.coerceIn(0f, 1f)
             val shown = FloatArray(n) { i ->
                 if (i < toTotals.size && i < fromTotals.size) {
@@ -148,7 +135,6 @@ fun MonthPulse(
             val maxV = max(1f, shown.maxOrNull() ?: 1f)
             val elapsed = report.elapsedDays.coerceIn(0, n)
 
-            // Dashed average line (only when there is an elapsed period and spend).
             if (elapsed > 0 && report.totalPaise > 0) {
                 val avgBottom = (report.avgPerElapsedDayPaise.toFloat() / 100f) / (maxV / 100f) * usable
                 val y = (h - avgBottom).coerceIn(1.dp.toPx(), h - 1.dp.toPx())
@@ -161,14 +147,11 @@ fun MonthPulse(
                 )
             }
 
-            // Bars, laid out like CSS space-between: first flush left, last flush right.
             val step = if (n > 1) (w - bw) / (n - 1) else 0f
             for (i in 0 until n) {
                 val day = i + 1
                 val v = shown[i]
                 val x = i * step
-                // report.isToday is false for completed months, so a past month never
-                // paints its last day as "today".
                 val isToday = report.isToday(day)
                 val isFuture = report.isFutureDay(day)
                 val color: Color
@@ -191,7 +174,6 @@ fun MonthPulse(
                         height = max(3.dp.toPx(), v / maxV * usable)
                     }
                 }
-                // Value bars grow in; zero/future ticks are part of the baseline and stay put.
                 val drawn = if (isFuture || v <= 0f) height else height * grow
                 if (drawn > 0.5f) {
                     drawRoundRect(
@@ -202,12 +184,9 @@ fun MonthPulse(
                     )
                 }
             }
-            // Baseline hairline under the bars.
             drawLine(Ledger.Line, Offset(0f, h), Offset(w, h), strokeWidth = 1.dp.toPx())
         }
         Spacer(Modifier.height(5.dp))
-        // Each tick label sits under the centre of its own day's bar (the first and last
-        // labels clamp to the edges), instead of being spread evenly across the width.
         Layout(
             modifier = Modifier.fillMaxWidth(),
             content = {
@@ -232,8 +211,6 @@ fun MonthPulse(
             val placeables = measurables.map { it.measure(Constraints()) }
             val height = placeables.maxOfOrNull { it.height } ?: 0
             val gap = 4.dp.toPx()
-            // A label may slide at most this far from its bar before it is dropped instead of
-            // colliding with the wide "31 Dec" (so 29 is skipped and every shown tick is honest).
             val maxShift = 10.dp.toPx()
             val xs = IntArray(placeables.size)
             val keep = BooleanArray(placeables.size) { true }
@@ -243,8 +220,6 @@ fun MonthPulse(
                 val barCenter = (day - 1) * step + bw / 2f
                 xs[i] = (barCenter - p.width / 2f).roundToInt().coerceIn(0, (width - p.width).coerceAtLeast(0))
             }
-            // Right-to-left pass: if the next kept label would be overlapped, either nudge this
-            // one a little left or drop it.
             for (i in placeables.size - 2 downTo 0) {
                 var next = i + 1
                 while (next < placeables.size && !keep[next]) next++
@@ -255,7 +230,6 @@ fun MonthPulse(
                 }
             }
             layout(width, height) {
-                // Absolute placement, matching the Canvas bars (which are also laid out left-to-right).
                 placeables.forEachIndexed { i, p -> if (keep[i]) p.place(xs[i], 0) }
             }
         }

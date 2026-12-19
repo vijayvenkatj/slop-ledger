@@ -4,17 +4,10 @@ import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 
-/**
- * Automatic backup to a folder the user picked through the Storage Access Framework.
- * The folder permission is persisted at pick time, so every later write needs no UI and no
- * storage permission; the same folder always holds one fresh `paper-ledger-autobackup.json`
- * that "Restore backup" can read back.
- */
 object AutoBackup {
 
     const val FILE_NAME = "paper-ledger-autobackup.json"
 
-    /** Creates or replaces the backup file inside the chosen tree. Returns true on success. */
     fun write(context: Context, treeUri: Uri, content: String): Boolean = runCatching {
         val resolver = context.contentResolver
         val treeId = DocumentsContract.getTreeDocumentId(treeUri)

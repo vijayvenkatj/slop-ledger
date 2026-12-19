@@ -50,7 +50,6 @@ interface TransactionDao {
     @Query("SELECT * FROM transactions WHERE deletedAt IS NULL ORDER BY timestamp DESC, createdAt DESC")
     suspend fun getAllActive(): List<TransactionEntity>
 
-    /** Soft-deleted payments, newest deletion first: the "Recently deleted" bin. */
     @Query("SELECT * FROM transactions WHERE deletedAt IS NOT NULL ORDER BY deletedAt DESC")
     fun observeDeleted(): Flow<List<TransactionEntity>>
 
@@ -84,7 +83,6 @@ interface TransactionDao {
     @Query("DELETE FROM transactions")
     suspend fun deleteAll()
 
-    /** Permanently removes what is already in the trash; active payments are untouched. */
     @Query("DELETE FROM transactions WHERE deletedAt IS NOT NULL")
     suspend fun purgeDeleted()
 }
@@ -97,7 +95,6 @@ interface AutopayDao {
     @Query("SELECT * FROM autopays WHERE deletedAt IS NULL ORDER BY paused ASC, nextDueEpochDay ASC, createdAt ASC")
     suspend fun getAllActive(): List<AutopayEntity>
 
-    /** Soft-deleted plans, newest deletion first: the "Recently deleted" bin. */
     @Query("SELECT * FROM autopays WHERE deletedAt IS NOT NULL ORDER BY deletedAt DESC")
     fun observeDeleted(): Flow<List<AutopayEntity>>
 
@@ -128,14 +125,12 @@ interface AutopayDao {
     @Query("UPDATE autopays SET nextDueEpochDay = :epochDay, updatedAt = :now WHERE id = :id")
     suspend fun setNextDue(id: String, epochDay: Long, now: Long)
 
-    /** Sets (or clears, on undo) the completion moment of a one-time plan. */
     @Query("UPDATE autopays SET completedAt = :completedAt, updatedAt = :now WHERE id = :id")
     suspend fun setCompletedAt(id: String, completedAt: Long?, now: Long)
 
     @Query("DELETE FROM autopays")
     suspend fun deleteAll()
 
-    /** Permanently removes trashed plans; active and paused plans are untouched. */
     @Query("DELETE FROM autopays WHERE deletedAt IS NOT NULL")
     suspend fun purgeDeleted()
 }

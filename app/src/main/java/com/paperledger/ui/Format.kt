@@ -29,7 +29,6 @@ fun plansPhrase(n: Int): String = when (n) {
     else -> "$n active plans"
 }
 
-/** Days from today to the due date (negative when overdue). */
 fun daysUntil(dueEpochDay: Long, today: LocalDate): Long = dueEpochDay - today.toEpochDay()
 
 fun dueSubtitle(days: Long, due: LocalDate): String = when {
@@ -39,7 +38,6 @@ fun dueSubtitle(days: Long, due: LocalDate): String = when {
     else -> "due in $days days · renews on the ${Dates.ordinal(due.dayOfMonth)}"
 }
 
-/** Income plans say "expected" and "repeats" instead of "due" and "renews". */
 fun incomeSubtitle(days: Long, due: LocalDate): String = when {
     days < 0 -> "expected ${-days} ${if (-days == 1L) "day" else "days"} ago · repeats on the ${Dates.ordinal(due.dayOfMonth)}"
     days == 0L -> "expected today · repeats on the ${Dates.ordinal(due.dayOfMonth)}"
@@ -47,7 +45,6 @@ fun incomeSubtitle(days: Long, due: LocalDate): String = when {
     else -> "expected in $days days · repeats on the ${Dates.ordinal(due.dayOfMonth)}"
 }
 
-/** "every 3 months", "every year"; null for monthly plans, which stay quiet. */
 fun cadenceLabel(intervalMonths: Int): String? = when {
     intervalMonths <= 0 -> "one-time"
     intervalMonths == 1 -> null
@@ -56,7 +53,6 @@ fun cadenceLabel(intervalMonths: Int): String? = when {
     else -> "every $intervalMonths months"
 }
 
-/** "due today", "expected in 12 days", "due 5 days ago" — the verb follows expense vs income. */
 fun duePhrase(days: Long, income: Boolean = false): String {
     val verb = if (income) "expected" else "due"
     return when {
@@ -67,10 +63,8 @@ fun duePhrase(days: Long, income: Boolean = false): String {
     }
 }
 
-/** True when a plan should show the MARK PAID pill (overdue, due today, or within 7 days). */
 fun isDueSoon(days: Long): Boolean = days <= 7
 
-/** Pill above the Active list: NEXT · NETFLIX IN 2 DAYS / TOMORROW / TODAY / ON 5 JAN / DUE 15 DEC. */
 fun nextPillText(plan: Autopay, today: LocalDate): String {
     val due = LocalDate.ofEpochDay(plan.nextDueEpochDay)
     val days = daysUntil(plan.nextDueEpochDay, today)
@@ -85,5 +79,4 @@ fun nextPillText(plan: Autopay, today: LocalDate): String {
     return "NEXT · $name $relative"
 }
 
-/** Fine print on the Mark paid sheet: "19 January". */
 fun nextRenewalLabel(next: LocalDate, today: LocalDate): String = Dates.formatDayMonth(next)
