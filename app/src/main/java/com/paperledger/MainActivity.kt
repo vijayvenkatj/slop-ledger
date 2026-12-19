@@ -25,8 +25,8 @@ import com.paperledger.core.design.Ledger
 import com.paperledger.core.design.LedgerTheme
 import com.paperledger.core.reminders.Notifications
 import com.paperledger.ui.LedgerApp
-import com.paperledger.ui.LockScreen
 import com.paperledger.ui.OpenRequest
+import com.paperledger.ui.lock.LockScreen
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.CompositionLocalProvider
 import com.paperledger.core.design.LocalHaptics

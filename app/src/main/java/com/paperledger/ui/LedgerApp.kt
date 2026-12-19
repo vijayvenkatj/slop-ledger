@@ -42,11 +42,11 @@ import com.paperledger.core.design.PaperMotion
 import com.paperledger.core.design.SnackbarHost
 import com.paperledger.core.model.LedgerSnapshot
 import com.paperledger.core.reminders.Notifications
+import com.paperledger.ui.autopay.AutopayScreen
+import com.paperledger.ui.receipt.ReceiptScreen
 import com.paperledger.ui.screens.ActivityScreen
-import com.paperledger.ui.screens.AutopayScreen
 import com.paperledger.ui.screens.HomeScreen
 import com.paperledger.ui.screens.MonthScreen
-import com.paperledger.ui.screens.ReceiptScreen
 import com.paperledger.ui.settings.BudgetsScreen
 import com.paperledger.ui.settings.CategoriesScreen
 import com.paperledger.ui.settings.RulesScreen
@@ -248,17 +248,7 @@ fun LedgerApp(
                         )
                     }
                     composable(Routes.AUTOPAY) {
-                        AutopayScreen(
-                            vm = vm,
-                            snapshot = snapshot,
-                            remindersOn = settings.autopayRemindersEnabled,
-                            onTab = onTab,
-                            onAdd = openAdd,
-                            onOpenPlan = { id -> sheets.openEditAutopay(id) },
-                            onAddPlan = { type -> sheets.openAddAutopay(type) },
-                            onMarkPaid = { id -> sheets.openMarkPaid(id) },
-                            onSkip = { id -> vm.skipAutopay(id) },
-                        )
+                        AutopayScreen()
                     }
                     composable(Routes.SETTINGS) {
                         SettingsScreen()
@@ -300,18 +290,7 @@ fun LedgerApp(
                         arguments = listOf(navArgument("id") { type = NavType.StringType }),
                     ) { entry ->
                         val id = entry.arguments?.getString("id").orEmpty()
-                        ReceiptScreen(
-                            vm = vm,
-                            snapshot = snapshot,
-                            txnId = id,
-                            onBack = { navController.popBackStack() },
-                            onDuplicated = { newId ->
-                                navController.navigate(Routes.receipt(newId)) {
-                                    popUpTo(Routes.RECEIPT) { inclusive = true }
-                                }
-                            },
-                            onRepeat = { id -> sheets.openRepeatPayment(id) },
-                        )
+                        ReceiptScreen(txnId = id)
                     }
                     composable(route = Routes.CATEGORIES) {
                         CategoriesScreen()
@@ -387,12 +366,11 @@ private fun SheetHost(
         when (sheet) {
             is Sheet.AddPayment -> AddPaymentSheet(vm, snapshot, sheet.editId, sheet.repeatFrom, onClose = close, closeSignal = signal, onDismissed = dismissed)
             is Sheet.AddAutopay -> AutopaySheet(
-                vm, snapshot, sheet.editId, sheet.initialType,
-                onMarkPaid = { id -> sheets.openMarkPaid(id) },
+                sheet.editId, sheet.initialType,
                 onClose = close, closeSignal = signal, onDismissed = dismissed,
             )
-            is Sheet.MarkPaid -> MarkPaidSheet(vm, snapshot, sheet.autopayId, onClose = close, closeSignal = signal, onDismissed = dismissed)
-            is Sheet.EditNote -> NoteSheet(vm, snapshot, sheet.txnId, onClose = close, closeSignal = signal, onDismissed = dismissed)
+            is Sheet.MarkPaid -> MarkPaidSheet(sheet.autopayId, onClose = close, closeSignal = signal, onDismissed = dismissed)
+            is Sheet.EditNote -> NoteSheet(sheet.txnId, onClose = close, closeSignal = signal, onDismissed = dismissed)
             is Sheet.CategoryEditor -> CategorySheet(sheet.categoryId, sheet.type, onClose = close, closeSignal = signal, onDismissed = dismissed)
             is Sheet.RuleEditor -> RuleSheet(sheet.merchantKey, onClose = close, closeSignal = signal, onDismissed = dismissed)
             is Sheet.DailyReminder -> DailyReminderSheet(onClose = close, closeSignal = signal, onDismissed = dismissed)
