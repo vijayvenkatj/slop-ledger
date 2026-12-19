@@ -5,12 +5,12 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
     <group
-        android:translateX="34.4"
-        android:translateY="76.0"
-        android:scaleX="0.031206"
-        android:scaleY="-0.031206">
+        android:translateX="38.798"
+        android:translateY="70.000"
+        android:scaleX="0.045845"
+        android:scaleY="-0.045845">
         <path
-            android:fillColor="#F6F4EF"
-            android:pathData="M697 697Q800 697 881.5 724.5Q963 752 1020.0 804.0Q1077 856 1107.0 930.0Q1137 1004 1137 1097Q1137 1167 1106.0 1223.5Q1075 1280 1005.0 1313.5Q935 1347 818 1347H564L587 1410H878Q1040 1410 1138.0 1367.0Q1236 1324 1280.0 1252.5Q1324 1181 1324 1096Q1324 996 1282.5 911.5Q1241 827 1162.5 764.5Q1084 702 972.5 668.0Q861 634 720 634H349L367 697ZM299 65 456 24 449 0H-68L-61 24L114 66L503 1345L345 1386L352 1410H708Z" />
+            android:fillColor="#F8EFE5"
+            android:pathData="M82 0V698H396Q444 698 482.5 682.5Q521 667 548.0 638.5Q575 610 589.0 570.0Q603 530 603 482Q603 433 589.0 393.5Q575 354 548.0 325.5Q521 297 482.5 281.5Q444 266 396 266H214V0ZM214 380H384Q422 380 444.0 400.5Q466 421 466 459V505Q466 543 444.0 563.0Q422 583 384 583H214Z" />
     </group>
 </vector>

@@ -145,7 +145,7 @@ class LedgerWidgetProvider : LedgerWidgetBase() {
         val views = RemoteViews(context.packageName, R.layout.widget_ledger)
         views.setTextViewText(
             R.id.widget_caption,
-            "Spent in ${Dates.monthName(today.monthValue)}".uppercase(Locale.ROOT),
+            Dates.monthShort(today.monthValue).uppercase(Locale.ROOT),
         )
         views.setTextViewText(R.id.widget_spent, Money.formatRupees(figures.monthSpentPaise))
 
@@ -155,9 +155,9 @@ class LedgerWidgetProvider : LedgerWidgetBase() {
         var subColor = SUB_COLOR
         val bothToday = figures.todayIncomePaise > 0 && figures.todaySpentPaise > 0
         val todayText = when {
-            bothToday -> "Today ${Money.formatRupees(figures.todaySpentPaise)} out · ${Money.formatRupees(figures.todayIncomePaise)} in"
-            figures.todayIncomePaise > 0 -> "Today ${Money.formatRupees(figures.todayIncomePaise)} in"
-            else -> "Today ${Money.formatRupees(figures.todaySpentPaise)}"
+            bothToday -> "Today · ${Money.formatRupees(figures.todaySpentPaise)} out · ${Money.formatRupees(figures.todayIncomePaise)} in"
+            figures.todayIncomePaise > 0 -> "Today · ${Money.formatRupees(figures.todayIncomePaise)} in"
+            else -> "Today · ${Money.formatRupees(figures.todaySpentPaise)}"
         }
         val sub = if (figures.hasBudget && !bothToday) {
             val left = figures.budgetLeftPaise
@@ -184,8 +184,8 @@ class LedgerWidgetProvider : LedgerWidgetBase() {
     }
 
     private companion object {
-        val SUB_COLOR = Color.parseColor("#6B6A61")
-        val OVER_COLOR = Color.parseColor("#A84C2E")
+        val SUB_COLOR = Color.parseColor("#6A645C")
+        val OVER_COLOR = Color.parseColor("#963D20")
     }
 }
 
@@ -199,13 +199,13 @@ class LedgerCompactWidgetProvider : LedgerWidgetBase() {
         val views = RemoteViews(context.packageName, R.layout.widget_ledger_compact)
         views.setTextViewText(
             R.id.widget_caption,
-            Dates.monthName(today.monthValue).uppercase(Locale.ROOT),
+            Dates.monthShort(today.monthValue).uppercase(Locale.ROOT),
         )
         views.setTextViewText(R.id.widget_spent, Money.formatRupees(figures.monthSpentPaise))
         val sub = when {
-            figures.todaySpentPaise > 0 -> "Today ${Money.formatRupees(figures.todaySpentPaise)}"
-            figures.todayIncomePaise > 0 -> "Today ${Money.formatRupees(figures.todayIncomePaise)} in"
-            else -> "No spend today"
+            figures.todaySpentPaise > 0 -> "Today · ${Money.formatRupees(figures.todaySpentPaise)}"
+            figures.todayIncomePaise > 0 -> "Today · ${Money.formatRupees(figures.todayIncomePaise)} in"
+            else -> "No spending today"
         }
         views.setTextViewText(R.id.widget_today, sub)
         views.setOnClickPendingIntent(
