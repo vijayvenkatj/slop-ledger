@@ -1,214 +1,193 @@
 package com.paperledger.core.design
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.paperledger.core.designsystem.R
 
-/**
- * Paper Ledger v2 — "Editorial, clean".
- * Tokens mirror mockups/final.css and mockups/v2.css exactly (1 CSS px == 1 sp/dp at 390dp width).
- */
 object Ledger {
-    // Colour tokens
-    val Bg = Color(0xFFF6F4EF)          // warm cream paper
-    val Paper = Color(0xFFFCFAF6)       // sheets, raised surfaces
-    val Ink = Color(0xFF1C1D1A)         // primary text, buttons, FAB
-    val Muted = Color(0xFF6B6A61)       // labels, captions (AA on cream & paper; #7D7C73 was 3.8:1)
-    val Line = Color(0xFFE3DFD5)        // hairlines
-    val Accent = Color(0xFFA84C2E)      // terracotta — scarce, single accent
-    val AccentSoft = Color(0xFFF0E3DB)  // tint for selected / pressed
-    val MonoBg = Color(0xFFEFEBE2)      // transaction monogram fill
-    val ChipBorder = Color(0xFFDAD4C7)
-    val MonoBorder = Color(0xFFD6D0C3)
-    val Handle = Color(0xFFD8D2C5)
-    val AccentLine = Color(0xFFDCC0B1)  // underline under accent links
-    val ToggleOff = Color(0xFFD9D4C9)
-    val SaveDisabled = Color(0xFFDED9CE)
-    val AmountZero = Color(0xFFB8B2A6)
-    val SegBg = Color(0xFFEFEBE2)
-    val BarZero = Color(0xFFD5CFC2)
-    val BarFuture = Color(0xFFE3DED3)
-    val AvgLine = Color(0xFFBDB6A7)
-    val Track = Color(0xFFE7E3D8)
-    val LinkDot = Color(0xFFBEB8AB)
-    val Error = Color(0xFF9B2C1C)
-    val Scrim = Color(0x751C1D1A)       // ink at 46%
+    val Linen = Color(0xFFF8EFE5)
+    val Paper = Color(0xFFFFFDFA)
+    val Wash = Color(0xFFF2E7DB)
+    val Ink = Color(0xFF0C0C0D)
+    val InkSoft = Color(0xFF3E3A35)
+    val Muted = Color(0xFF6A645C)
+    val Faint = Color(0xFF958D83)
+    val Line = Color(0xFFE9DED0)
+    val LineStrong = Color(0xFFD8CAB9)
+    val Track = Color(0xFFEDE2D5)
+    val Clay = Color(0xFFB14E2C)
+    val ClayInk = Color(0xFF963D20)
+    val ClaySoft = Color(0xFFF3DDD2)
+    val BarZero = Color(0xFFD9CCBC)
+    val BarFuture = Color(0xFFEBE1D6)
+    val AvgLine = Color(0xFFB7AA9B)
+    val Graphite = Color(0xFF4B4742)
+    val Sand = Color(0xFFD3A57C)
+    val Taupe = Color(0xFF91806F)
+    val Oat = Color(0xFFC9B9A8)
+    val CalendarWarm = Color(0xFFD69470)
+    val Scrim = Color(0x750C0C0C)
+    val OnInkAction = Color(0xFFF2C9B8)
+    val CardEdge = Color(0x0B0C0C0D)
+
+    val Series = listOf(Ink, Clay, Graphite, Sand, Taupe, Oat)
+
+    fun series(rank: Int): Color = Series[rank.coerceIn(0, Series.lastIndex)]
+
+    val Bg = Linen
+    val Accent = Clay
+    val AccentSoft = ClaySoft
+    val MonoBg = Wash
+    val ChipBorder = Line
+    val MonoBorder = LineStrong
+    val Handle = LineStrong
+    val AccentLine = ClaySoft
+    val ToggleOff = LineStrong
+    val SaveDisabled = Track
+    val AmountZero = Faint
+    val SegBg = Wash
+    val LinkDot = LineStrong
+    val Error = ClayInk
 }
 
-val SerifFamily = FontFamily(
-    Font(R.font.newsreader_regular, FontWeight.Normal, FontStyle.Normal),
-    Font(R.font.newsreader_medium, FontWeight.Medium, FontStyle.Normal),
-    Font(R.font.newsreader_italic, FontWeight.Normal, FontStyle.Italic),
-    Font(R.font.newsreader_italic_medium, FontWeight.Medium, FontStyle.Italic),
-)
-
-/** Optical-size 60 cut of Newsreader, for large display numbers and page titles. */
-val SerifDisplayFamily = FontFamily(
-    Font(R.font.newsreader_display_regular, FontWeight.Normal, FontStyle.Normal),
-    Font(R.font.newsreader_display_medium, FontWeight.Medium, FontStyle.Normal),
-    Font(R.font.newsreader_display_italic, FontWeight.Normal, FontStyle.Italic),
-    Font(R.font.newsreader_display_medium, FontWeight.Medium, FontStyle.Italic),
-)
+object Radius {
+    val pill = RoundedCornerShape(percent = 50)
+    val sheet = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    val ticket = RoundedCornerShape(24.dp)
+    val card = RoundedCornerShape(22.dp)
+    val rail = RoundedCornerShape(20.dp)
+    val tile = RoundedCornerShape(18.dp)
+    val button = RoundedCornerShape(16.dp)
+    val field = RoundedCornerShape(14.dp)
+    val small = RoundedCornerShape(12.dp)
+    val thumb = RoundedCornerShape(10.dp)
+    val mark = RoundedCornerShape(8.dp)
+}
 
 val SansFamily = FontFamily(
-    Font(R.font.inter_regular, FontWeight.Normal, FontStyle.Normal),
-    Font(R.font.inter_medium, FontWeight.Medium, FontStyle.Normal),
-    Font(R.font.inter_semibold, FontWeight.SemiBold, FontStyle.Normal),
-    Font(R.font.inter_bold, FontWeight.Bold, FontStyle.Normal),
-    Font(R.font.inter_italic, FontWeight.Normal, FontStyle.Italic),
+    Font(R.font.ibm_plex_sans_regular, FontWeight.Normal),
+    Font(R.font.ibm_plex_sans_medium, FontWeight.Medium),
+    Font(R.font.ibm_plex_sans_semibold, FontWeight.SemiBold),
 )
 
-/**
- * Type scale. Two voices, strictly separated: Newsreader (serif) carries the voice and the
- * values — display amounts, page titles, italic captions and datelines; Inter (sans) carries
- * the chrome — labels, controls, row names, meta. Caps are Inter SemiBold at +0.09–0.14em
- * (where 12% is the practical ceiling), lowercase is never tracked, display serif tightens
- * in proportion to size, and numerals are lining: proportional (`pnum`) for the big hero
- * figures, tabular (`tnum`) wherever digits stack into columns.
- */
+val MonoFamily = FontFamily(
+    Font(R.font.ibm_plex_mono_regular, FontWeight.Normal),
+    Font(R.font.ibm_plex_mono_medium, FontWeight.Medium),
+    Font(R.font.ibm_plex_mono_semibold, FontWeight.SemiBold),
+)
+
+val SerifFamily = SansFamily
+val SerifDisplayFamily = SansFamily
+
+private val TrimmedLines = LineHeightStyle(
+    alignment = LineHeightStyle.Alignment.Center,
+    trim = LineHeightStyle.Trim.None,
+)
+
+private fun sans(weight: FontWeight, size: Float, line: Float, tracking: TextUnit = 0.em) = TextStyle(
+    fontFamily = SansFamily,
+    fontWeight = weight,
+    fontSize = size.sp,
+    lineHeight = line.sp,
+    letterSpacing = tracking,
+    color = Ledger.Ink,
+    lineHeightStyle = TrimmedLines,
+)
+
+private fun mono(weight: FontWeight, size: Float, line: Float, tracking: TextUnit = 0.em) = TextStyle(
+    fontFamily = MonoFamily,
+    fontWeight = weight,
+    fontSize = size.sp,
+    lineHeight = line.sp,
+    letterSpacing = tracking,
+    color = Ledger.Ink,
+    lineHeightStyle = TrimmedLines,
+)
+
 object Type {
-    private const val CASE = "case"
-    private const val TNUM = "tnum"
-    private const val PNUM = "pnum"
+    val heroAmount = sans(FontWeight.SemiBold, 52f, 54f, (-0.045).em)
+    val overviewAmount = sans(FontWeight.SemiBold, 44f, 46f, (-0.045).em)
+    val sheetAmount = sans(FontWeight.SemiBold, 46f, 48f, (-0.04).em)
+    val receiptAmount = sheetAmount
+    val pageTitle = sans(FontWeight.SemiBold, 30f, 36f, (-0.03).em)
+    val pushedTitle = sans(FontWeight.SemiBold, 22f, 28f, (-0.02).em)
+    val sheetTitle = sans(FontWeight.SemiBold, 20f, 26f, (-0.02).em)
+    val sectionTitle = sans(FontWeight.SemiBold, 17f, 22f, (-0.015).em)
+    val cardTitle = sans(FontWeight.SemiBold, 15f, 20f, (-0.01).em)
+    val rowTitle = sans(FontWeight.Medium, 15f, 20f, (-0.005).em)
+    val body = sans(FontWeight.Normal, 14.5f, 21f)
+    val bodyStrong = sans(FontWeight.Medium, 14.5f, 21f)
+    val meta = sans(FontWeight.Normal, 12.5f, 17f).copy(color = Ledger.Muted)
+    val metaStrong = sans(FontWeight.Medium, 12.5f, 17f)
+    val caption = sans(FontWeight.Normal, 11.5f, 15f).copy(color = Ledger.Muted)
+    val label = sans(FontWeight.SemiBold, 11f, 14f, 0.085.em).copy(color = Ledger.Muted)
+    val labelSmall = sans(FontWeight.SemiBold, 10f, 13f, 0.08.em).copy(color = Ledger.Muted)
+    val fieldLabel = mono(FontWeight.Medium, 8.5f, 11f, 0.08.em).copy(color = Ledger.Muted)
+    val mono = mono(FontWeight.Medium, 10.5f, 14f, 0.02.em).copy(color = Ledger.Muted)
+    val monoSmall = mono(FontWeight.Medium, 9.5f, 12f, 0.015.em).copy(color = Ledger.Muted)
+    val link = sans(FontWeight.SemiBold, 13.5f, 18f)
+    val button = sans(FontWeight.SemiBold, 15f, 20f, (-0.005).em)
+    val buttonSmall = sans(FontWeight.SemiBold, 13f, 17f)
+    val pillLabel = sans(FontWeight.SemiBold, 12f, 14f)
+    val pillLabelSmall = sans(FontWeight.SemiBold, 11f, 13f)
+    val badgeLabel = sans(FontWeight.SemiBold, 10.5f, 13f, 0.04.em)
+    val chipLabel = sans(FontWeight.Medium, 13f, 17f)
+    val chipLabelSmall = sans(FontWeight.Medium, 12.5f, 16f)
+    val segLabel = sans(FontWeight.Medium, 13f, 17f)
+    val segLabelSmall = sans(FontWeight.Medium, 11.5f, 15f)
+    val tabLabel = sans(FontWeight.Medium, 10.5f, 13f)
+    val keypadDigit = sans(FontWeight.Medium, 24f, 28f)
+    val amountRow = sans(FontWeight.SemiBold, 15.5f, 20f, (-0.01).em)
+    val statValue = sans(FontWeight.SemiBold, 22f, 27f, (-0.025).em)
+    val amountDisplay = sans(FontWeight.SemiBold, 16f, 21f, (-0.025).em)
+    val delta = sans(FontWeight.SemiBold, 13f, 17f)
+    val wordmark = sans(FontWeight.SemiBold, 19f, 24f, (-0.02).em)
+    val brandInitial = sans(FontWeight.SemiBold, 15f, 15f, (-0.02).em)
 
-    // ---- sans: chrome, controls, meta (Inter) ----
-
-    /** Section heads, pushed-page top row: 10sp caps, +0.14em. */
-    val label = TextStyle(
-        fontFamily = SansFamily, fontWeight = FontWeight.SemiBold, fontSize = 10.sp,
-        letterSpacing = 1.4.sp, lineHeight = 14.sp, color = Ledger.Muted,
-        fontFeatureSettings = CASE,
-    )
-    val tiny = TextStyle(
-        fontFamily = SansFamily, fontWeight = FontWeight.Medium, fontSize = 12.sp,
-        letterSpacing = 0.sp, lineHeight = 16.sp, color = Ledger.Muted,
-    )
-    val tinyTight = tiny.copy(fontSize = 11.sp, lineHeight = 15.sp, fontFeatureSettings = TNUM)
-    val body = TextStyle(
-        fontFamily = SansFamily, fontWeight = FontWeight.Medium, fontSize = 14.5.sp,
-        letterSpacing = (-0.09).sp, lineHeight = 19.sp, color = Ledger.Ink,
-    )
-    val bodyRegular = body.copy(
-        fontWeight = FontWeight.Normal, fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.sp,
-    )
-    val rowName = body
-
-    /** "↓ 8%" beside the comparison line: tabular so the figure sits on the baseline grid. */
-    val ledeBold = TextStyle(
-        fontFamily = SansFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.5.sp,
-        letterSpacing = 0.15.sp, lineHeight = 16.sp, color = Ledger.Ink, fontFeatureSettings = TNUM,
-    )
-    val value = TextStyle(
-        fontFamily = SansFamily, fontWeight = FontWeight.Medium, fontSize = 12.sp,
-        letterSpacing = 0.sp, lineHeight = 16.sp, color = Ledger.Muted, fontFeatureSettings = TNUM,
-    )
-    val button = TextStyle(
-        fontFamily = SansFamily, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp,
-        letterSpacing = 1.25.sp, lineHeight = 15.sp, color = Ledger.Bg, textAlign = TextAlign.Center,
-        fontFeatureSettings = CASE,
-    )
-
-    /** Tiny caps: pills, status labels, kickers (+0.10em, never heavier than SemiBold). */
-    val micro = TextStyle(
-        fontFamily = SansFamily, fontWeight = FontWeight.SemiBold, fontSize = 9.sp,
-        letterSpacing = 0.9.sp, lineHeight = 12.sp, color = Ledger.Ink, fontFeatureSettings = CASE,
-    )
-    val statKicker = micro.copy(letterSpacing = 1.1.sp)
-    val kvKey = label.copy(fontSize = 9.5.sp, letterSpacing = 1.3.sp, lineHeight = 13.sp)
-    val chip = TextStyle(
-        fontFamily = SansFamily, fontWeight = FontWeight.Medium, fontSize = 13.sp,
-        letterSpacing = 0.sp, lineHeight = 17.sp, color = Ledger.Ink,
-    )
-    val chipSmall = chip.copy(fontSize = 12.5.sp)
-    val navTab = TextStyle(
-        fontFamily = SansFamily, fontWeight = FontWeight.SemiBold, fontSize = 9.sp,
-        letterSpacing = 0.9.sp, lineHeight = 12.sp, color = Ledger.Muted, fontFeatureSettings = CASE,
-    )
-    val key = TextStyle(
-        fontFamily = SansFamily, fontWeight = FontWeight.Medium, fontSize = 26.sp,
-        letterSpacing = 0.sp, lineHeight = 32.sp, color = Ledger.Ink, textAlign = TextAlign.Center,
-    )
-    val seg = TextStyle(
-        fontFamily = SansFamily, fontWeight = FontWeight.SemiBold, fontSize = 12.sp,
-        letterSpacing = 0.sp, lineHeight = 15.sp, color = Ledger.Muted, textAlign = TextAlign.Center,
-    )
-    val kvValue = TextStyle(
-        fontFamily = SansFamily, fontWeight = FontWeight.Normal, fontSize = 13.5.sp,
-        letterSpacing = 0.sp, lineHeight = 18.sp, color = Ledger.Ink, fontFeatureSettings = TNUM,
-    )
-    val kvLink = TextStyle(
-        fontFamily = SansFamily, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp,
-        letterSpacing = 0.2.sp, lineHeight = 15.sp, color = Ledger.Accent,
-    )
-
-    // ---- serif: voice & values (Newsreader) ----
-    val wordmark = TextStyle(
-        fontFamily = SerifFamily, fontWeight = FontWeight.Medium, fontSize = 18.sp,
-        letterSpacing = (-0.18).sp, lineHeight = 22.sp, color = Ledger.Ink,
-    )
-    val caption = TextStyle(
-        fontFamily = SerifFamily, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Normal,
-        fontSize = 13.sp, letterSpacing = 0.sp, lineHeight = 18.sp, color = Ledger.Muted,
-    )
-    val captionLarge = caption.copy(fontSize = 15.sp, lineHeight = 22.sp)
-
-    /** Datelines use the text cut of Newsreader — the display cut turns to dust below 20sp. */
-    val dateline = TextStyle(
-        fontFamily = SerifFamily, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Normal,
-        fontSize = 13.sp, letterSpacing = 0.sp, lineHeight = 17.sp, color = Ledger.Muted,
-    )
-    val italic = TextStyle(
-        fontFamily = SerifFamily, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Normal,
-        fontSize = 13.5.sp, letterSpacing = 0.sp, lineHeight = 18.sp, color = Ledger.Accent,
-    )
-    val pageTitle = TextStyle(
-        fontFamily = SerifDisplayFamily, fontWeight = FontWeight.Medium, fontSize = 38.sp,
-        letterSpacing = (-1.1).sp, lineHeight = 40.sp, color = Ledger.Ink,
-    )
-    val total = TextStyle(
-        fontFamily = SerifDisplayFamily, fontWeight = FontWeight.Medium, fontSize = 46.sp,
-        letterSpacing = (-1.4).sp, lineHeight = 46.sp, color = Ledger.Ink, fontFeatureSettings = PNUM,
-    )
-
-    /** Row amounts: tabular lining figures so ₹ columns align to the digit. */
-    val rowAmount = TextStyle(
-        fontFamily = SerifFamily, fontWeight = FontWeight.Medium, fontSize = 18.sp,
-        letterSpacing = (-0.27).sp, lineHeight = 22.sp, color = Ledger.Ink, fontFeatureSettings = TNUM,
-    )
-    val serifTitleSheet = TextStyle(
-        fontFamily = SerifDisplayFamily, fontWeight = FontWeight.Medium, fontSize = 28.sp,
-        letterSpacing = (-0.6).sp, lineHeight = 34.sp, color = Ledger.Ink,
-    )
-    val statValue = TextStyle(
-        fontFamily = SerifFamily, fontWeight = FontWeight.Medium, fontSize = 22.sp,
-        letterSpacing = (-0.4).sp, lineHeight = 26.sp, color = Ledger.Ink, fontFeatureSettings = TNUM,
-    )
-    val zeroTitle = TextStyle(
-        fontFamily = SerifDisplayFamily, fontWeight = FontWeight.Medium, fontSize = 28.sp,
-        letterSpacing = (-0.6).sp, lineHeight = 34.sp, color = Ledger.Ink, textAlign = TextAlign.Center,
-    )
-    val zeroLine = TextStyle(
-        fontFamily = SerifFamily, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Normal,
-        fontSize = 15.sp, letterSpacing = 0.sp, lineHeight = 22.sp, color = Ledger.Muted, textAlign = TextAlign.Center,
-    )
+    val tiny = meta
+    val tinyTight = caption
+    val bodyRegular = body
+    val rowName = rowTitle
+    val ledeBold = bodyStrong
+    val value = bodyStrong
+    val micro = labelSmall
+    val statKicker = labelSmall
+    val kvKey = labelSmall
+    val chip = chipLabel
+    val chipSmall = chipLabelSmall
+    val navTab = tabLabel
+    val key = keypadDigit
+    val seg = segLabel
+    val kvValue = body
+    val kvLink = link
+    val captionLarge = body.copy(color = Ledger.Muted)
+    val dateline = mono
+    val italic = meta
+    val total = heroAmount
+    val rowAmount = amountRow
+    val serifTitleSheet = sheetTitle
+    val zeroTitle = sectionTitle
+    val zeroLine = body.copy(color = Ledger.Muted)
 }
 
-/**
- * Minimal theme wrapper: no Material colour scheme is applied, so no default purple or
- * ripple leaks into screens. Everything is drawn with [Ledger] tokens.
- */
 @Composable
 fun LedgerTheme(content: @Composable () -> Unit) {
-    androidx.compose.runtime.CompositionLocalProvider(
-        androidx.compose.material3.LocalContentColor provides Ledger.Ink,
-        androidx.compose.material3.LocalTextStyle provides Type.body,
+    CompositionLocalProvider(
+        LocalContentColor provides Ledger.Ink,
+        LocalTextStyle provides Type.body,
         content = content,
     )
 }
