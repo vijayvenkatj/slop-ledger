@@ -1,247 +1,244 @@
 package com.paperledger.ui.sheets
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.paperledger.app.LedgerActions
+import com.paperledger.app.LedgerStore
+import com.paperledger.app.TodayClock
 import com.paperledger.core.data.LedgerSettings
-import com.paperledger.core.design.Dot
-import com.paperledger.core.design.InkButton
-import com.paperledger.core.design.Label
 import com.paperledger.core.design.Ledger
-import com.paperledger.core.design.LedgerSheet
-import com.paperledger.core.design.LocalHaptics
-import com.paperledger.core.design.SerifDisplayFamily
 import com.paperledger.core.design.Type
-import com.paperledger.core.design.tap
+import com.paperledger.core.designsystem.components.LedgerSheet
+import com.paperledger.core.designsystem.components.LedgerTextField
+import com.paperledger.core.designsystem.components.PrimaryButton
+import com.paperledger.core.designsystem.components.TextLink
 import com.paperledger.core.domain.MonthMath
 import com.paperledger.core.model.LedgerSnapshot
 import com.paperledger.core.model.TxnType
 import com.paperledger.core.money.Money
-import com.paperledger.app.LedgerActions
-import kotlinx.coroutines.delay
+import com.paperledger.ui.ledgerViewModel
+import java.time.LocalDate
 import java.time.YearMonth
-import com.paperledger.core.design.LocalToday
+import java.time.ZoneId
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
 
-/**
- * Sets (or clears) one monthly budget: the overall ceiling when [categoryId] is null, otherwise
- * a ceiling for that expense label. Optional by design — an empty budget just means "no ceiling".
- */
-@Composable
-fun BudgetSheet(
-    vm: LedgerActions,
+@Immutable
+data class BudgetSheetUiState(
+    val categoryId: String?,
+    val title: String,
+    val subtitle: String,
+    val spentLine: String,
+    val existingPaise: Long,
+)
+
+internal fun budgetSheetUiState(
     snapshot: LedgerSnapshot,
     settings: LedgerSettings,
+    today: LocalDate,
+    zone: ZoneId,
+    categoryId: String?,
+): BudgetSheetUiState {
+    val name = categoryId?.let { id -> snapshot.categories.firstOrNull { it.id == id }?.name } ?: "Other"
+    val existing = if (categoryId == null) {
+        settings.monthlyBudgetPaise
+    } else {
+        settings.categoryBudgets[categoryId] ?: 0L
+    }
+    val range = MonthMath.monthRange(YearMonth.from(today), zone)
+    val spent = snapshot.transactions
+        .filter {
+            it.type == TxnType.EXPENSE && it.timestamp in range &&
+                (categoryId == null || it.categoryId == categoryId)
+        }
+        .sumOf { it.amountPaise }
+    val spentLine = when {
+        spent > 0L && categoryId == null -> "You've spent ${Money.formatRupees(spent)} this month so far."
+        spent > 0L -> "You've spent ${Money.formatRupees(spent)} on $name this month so far."
+        else -> "Nothing spent here yet this month."
+    }
+    return BudgetSheetUiState(
+        categoryId = categoryId,
+        title = if (categoryId == null) "Monthly budget" else "$name budget",
+        subtitle = if (categoryId == null) "A ceiling for the month." else "A ceiling for $name.",
+        spentLine = spentLine,
+        existingPaise = existing,
+    )
+}
+
+class BudgetSheetViewModel(
+    store: LedgerStore,
+    clock: TodayClock,
+    private val actions: LedgerActions,
+    private val categoryId: String?,
+) : ViewModel() {
+
+    val state: StateFlow<BudgetSheetUiState?> =
+        combine(
+            store.snapshot.filterNotNull(),
+            store.settings,
+            clock.today,
+        ) { snapshot, settings, today ->
+            budgetSheetUiState(snapshot, settings, today, clock.zone, categoryId)
+        }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun setBudget(paise: Long) {
+        if (categoryId == null) {
+            actions.setMonthlyBudget(paise)
+        } else {
+            actions.setCategoryBudget(categoryId, paise)
+        }
+    }
+}
+
+@Composable
+fun BudgetSheet(
     categoryId: String?,
     onClose: () -> Unit,
     closeSignal: Int = 0,
     onDismissed: () -> Unit = onClose,
 ) {
-    val haptics = LocalHaptics.current
-    val today = LocalToday.current
-    val name = categoryId?.let { id -> snapshot.categories.firstOrNull { it.id == id }?.name } ?: "Other"
-    val existing = if (categoryId == null) settings.monthlyBudgetPaise else settings.categoryBudgets[categoryId] ?: 0L
-    var raw by remember { mutableStateOf(if (existing > 0L) rawFromPaise(existing) else "") }
-    var submitted by remember { mutableStateOf(false) }
-    val paise = Money.parseInputToPaise(raw)
-
-    val spent = remember(snapshot.transactions, categoryId, today) {
-        val range = MonthMath.monthRange(YearMonth.from(today))
-        snapshot.transactions
-            .filter {
-                it.type == TxnType.EXPENSE && it.timestamp in range &&
-                    (categoryId == null || it.categoryId == categoryId)
-            }
-            .sumOf { it.amountPaise }
+    val viewModel = ledgerViewModel(key = "budget-sheet-${categoryId ?: "overall"}") {
+        BudgetSheetViewModel(it.store, it.clock, it.actions, categoryId)
     }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val current = state ?: return
+    BudgetSheetContent(
+        state = current,
+        viewModel = viewModel,
+        onClose = onClose,
+        closeSignal = closeSignal,
+        onDismissed = onDismissed,
+    )
+}
 
-    val focusRequester = remember { FocusRequester() }
+@Composable
+private fun BudgetSheetContent(
+    state: BudgetSheetUiState,
+    viewModel: BudgetSheetViewModel,
+    onClose: () -> Unit,
+    closeSignal: Int,
+    onDismissed: () -> Unit,
+) {
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
-
-    fun leave(after: () -> Unit) {
-        keyboard?.hide()
-        focusManager.clearFocus()
-        after()
-        onClose()
+    var raw by remember(state.existingPaise) {
+        mutableStateOf(if (state.existingPaise > 0L) rawFromPaise(state.existingPaise) else "")
     }
+    var submitted by remember { mutableStateOf(false) }
+    val paise = Money.parseInputToPaise(raw)
+    val hasExisting = state.existingPaise > 0L
 
-    fun save() {
+    fun submit() {
         if (submitted || paise <= 0L) return
         submitted = true
-        leave {
-            if (categoryId == null) vm.setMonthlyBudget(paise) else vm.setCategoryBudget(categoryId, paise)
-        }
+        keyboard?.hide()
+        focusManager.clearFocus()
+        viewModel.setBudget(paise)
+        onClose()
     }
 
     fun remove() {
         if (submitted) return
         submitted = true
-        leave {
-            if (categoryId == null) vm.setMonthlyBudget(0L) else vm.setCategoryBudget(categoryId, 0L)
-        }
+        keyboard?.hide()
+        focusManager.clearFocus()
+        viewModel.setBudget(0L)
+        onClose()
     }
 
-    LaunchedEffect(Unit) {
-        delay(220)
-        runCatching { focusRequester.requestFocus() }
-        keyboard?.show()
-    }
-
-    LedgerSheet(onDismissRequest = onDismissed, closeSignal = closeSignal) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-            Label(if (categoryId == null) "Monthly budget" else "Budget · $name", Modifier.padding(top = 2.dp))
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = if (categoryId == null) "A ceiling for the month." else "A ceiling for $name.",
-                style = Type.serifTitleSheet,
-            )
-            Text(
-                text = when {
-                    spent > 0L && categoryId == null -> "You've spent ${Money.formatRupees(spent)} this month so far."
-                    spent > 0L -> "You've spent ${Money.formatRupees(spent)} on $name this month so far."
-                    else -> "Nothing spent here yet this month."
-                },
-                style = Type.caption,
-                modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
-            )
-
-            // The amount, in the same editorial serif as every other figure in the app.
-            Row(
-                Modifier.fillMaxWidth().padding(top = 8.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                Text(
-                    text = "₹",
-                    style = TextStyle(
-                        fontFamily = SerifDisplayFamily,
-                        fontWeight = FontWeight.Normal,
-                        fontSize = 28.sp,
-                        lineHeight = 32.sp,
-                        color = Ledger.Muted,
-                    ),
-                    modifier = Modifier.alignByBaseline().offset(y = (-5).dp),
-                )
-                Spacer(Modifier.width(4.dp))
-                BasicTextField(
-                    value = raw,
-                    onValueChange = { raw = sanitizeAmount(it) },
-                    singleLine = true,
-                    textStyle = TextStyle(
-                        fontFamily = SerifDisplayFamily,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 52.sp,
-                        letterSpacing = (-1.8).sp,
-                        lineHeight = 58.sp,
-                        color = if (raw.isEmpty()) Ledger.AmountZero else Ledger.Ink,
-                        textAlign = TextAlign.Center,
-                        fontFeatureSettings = "pnum",
-                    ),
-                    cursorBrush = SolidColor(Ledger.Accent),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { save() }),
-                    modifier = Modifier.widthIn(min = 110.dp, max = 230.dp).focusRequester(focusRequester),
-                    decorationBox = { inner ->
-                        Box(contentAlignment = Alignment.Center) {
-                            if (raw.isEmpty()) {
-                                Text(
-                                    "0",
-                                    style = TextStyle(
-                                        fontFamily = SerifDisplayFamily,
-                                        fontWeight = FontWeight.Medium,
-                                        fontSize = 52.sp,
-                                        lineHeight = 58.sp,
-                                        color = Ledger.AmountZero,
-                                    ),
-                                )
-                            }
-                            inner()
-                        }
-                    },
-                )
-            }
-            Box(Modifier.align(Alignment.CenterHorizontally).width(200.dp).height(1.dp).background(Ledger.ChipBorder))
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = "Per calendar month, expenses only. Optional — remove it any time.",
-                style = Type.caption,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            InkButton(
-                text = if (existing > 0L) "Save budget" else "Set budget",
+    LedgerSheet(
+        title = state.title,
+        onDismissRequest = onDismissed,
+        closeSignal = closeSignal,
+        footer = {
+            PrimaryButton(
+                text = if (hasExisting) "Save budget" else "Set budget",
                 enabled = paise > 0L && !submitted,
-                height = 52.dp,
-                modifier = Modifier.padding(top = 18.dp),
-                onClick = { save() },
+                onClick = { submit() },
             )
-
-            if (existing > 0L) {
-                Row(
-                    Modifier.fillMaxWidth().padding(top = 12.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
+            if (hasExisting) {
+                Spacer(Modifier.height(4.dp))
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        "Remove budget",
-                        style = Type.italic.copy(fontSize = 14.sp, lineHeight = 20.sp),
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .tap {
-                                haptics.reject()
-                                remove()
-                            }
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
-                    )
-                    Dot(Ledger.LinkDot, 3.dp, Modifier.padding(horizontal = 4.dp))
-                    Text(
-                        "Cancel",
-                        style = Type.italic.copy(color = Ledger.Ink, lineHeight = 20.sp),
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .tap { onClose() }
-                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                    TextLink(
+                        text = "Remove budget",
+                        onClick = { remove() },
+                        destructive = true,
                     )
                 }
             }
+        },
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Text(
+                text = state.subtitle,
+                style = Type.meta,
+                color = Ledger.Muted,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = state.spentLine,
+                style = Type.meta,
+                color = Ledger.Muted,
+            )
+            Spacer(Modifier.height(16.dp))
+            LedgerTextField(
+                value = "₹$raw",
+                onValueChange = { incoming -> raw = sanitizeAmount(incoming) },
+                modifier = Modifier.fillMaxWidth(),
+                label = "Amount",
+                placeholder = "₹0",
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Decimal,
+                    imeAction = ImeAction.Done,
+                ),
+                keyboardActions = KeyboardActions(onDone = { submit() }),
+            )
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = "Per calendar month, expenses only. Optional — remove it any time.",
+                style = Type.caption,
+                color = Ledger.Muted,
+            )
+            Spacer(Modifier.height(4.dp))
         }
     }
 }

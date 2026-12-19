@@ -46,7 +46,7 @@ import com.paperledger.ui.autopay.AutopayScreen
 import com.paperledger.ui.receipt.ReceiptScreen
 import com.paperledger.ui.screens.ActivityScreen
 import com.paperledger.ui.screens.HomeScreen
-import com.paperledger.ui.screens.MonthScreen
+import com.paperledger.ui.month.MonthScreen
 import com.paperledger.ui.settings.BudgetsScreen
 import com.paperledger.ui.settings.CategoriesScreen
 import com.paperledger.ui.settings.RulesScreen
@@ -66,7 +66,7 @@ import kotlin.math.roundToInt
 import androidx.compose.runtime.mutableStateOf
 import com.paperledger.ui.sheets.RestoreSheet
 import com.paperledger.core.date.Dates
-import com.paperledger.ui.screens.YearScreen
+import com.paperledger.ui.year.YearScreen
 import com.paperledger.ui.sheets.BudgetSheet
 import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -266,23 +266,6 @@ fun LedgerApp(
                         MonthScreen(
                             year = year,
                             month = month,
-                            snapshot = snapshot,
-                            settings = settings,
-                            onBack = { navController.popBackStack() },
-                            onAdd = openAdd,
-                            onOpenYear = { navController.navigate(Routes.year(year)) },
-                            onOpenBudget = { id -> sheets.openBudget(id) },
-                            onOpenMonth = { y, m ->
-                                navController.navigate(Routes.month(y, m)) {
-                                    popUpTo(Routes.MONTH) { inclusive = true }
-                                }
-                            },
-                            onOpenCategory = { id, y, m ->
-                                navigator.openActivity(ActivityFocus(categoryId = id, monthIndex = y * 12 + m - 1))
-                            },
-                            onOpenDay = { date ->
-                                navigator.openActivity(ActivityFocus(dayEpoch = date.toEpochDay()))
-                            },
                         )
                     }
                     composable(
@@ -308,15 +291,6 @@ fun LedgerApp(
                         val year = entry.arguments?.getInt("year") ?: 2026
                         YearScreen(
                             year = year,
-                            snapshot = snapshot,
-                            settings = settings,
-                            onBack = { navController.popBackStack() },
-                            onOpenMonth = { y, m -> navController.navigate(Routes.month(y, m)) },
-                            onOpenYear = { y ->
-                                navController.navigate(Routes.year(y)) {
-                                    popUpTo(Routes.YEAR) { inclusive = true }
-                                }
-                            },
                         )
                     }
                     composable(route = Routes.TRASH) {
@@ -376,8 +350,8 @@ private fun SheetHost(
             is Sheet.DailyReminder -> DailyReminderSheet(onClose = close, closeSignal = signal, onDismissed = dismissed)
             is Sheet.Export -> ExportSheet(onClose = close, closeSignal = signal, onDismissed = dismissed)
             is Sheet.Restore -> RestoreSheet(onClose = close, closeSignal = signal, onDismissed = dismissed)
-            is Sheet.Budget -> BudgetSheet(vm, snapshot, settings, sheet.categoryId, onClose = close, closeSignal = signal, onDismissed = dismissed)
-            is Sheet.SavingsTarget -> SavingsTargetSheet(vm, settings, onClose = close, closeSignal = signal, onDismissed = dismissed)
+            is Sheet.Budget -> BudgetSheet(sheet.categoryId, onClose = close, closeSignal = signal, onDismissed = dismissed)
+            is Sheet.SavingsTarget -> SavingsTargetSheet(onClose = close, closeSignal = signal, onDismissed = dismissed)
             is Sheet.ImportCsv -> ImportCsvSheet(onClose = close, closeSignal = signal, onDismissed = dismissed)
         }
     }
