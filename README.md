@@ -4,6 +4,8 @@ A quiet, editorial personal money ledger for Android. Log a payment in two taps,
 
 This is the **MVP prototype**, built to a locked **v2 "Editorial, clean"** visual direction:  warm cream paper, hairline rules instead of cards, Newsreader for display and amounts, Inter for UI, terracotta accents, and a floating text tab bar with an ink `+`.
 
+> **Design proposal (not implemented yet):** a v3 redesign direction, **Linen & Ink** — IBM Plex typography, Paper cards, a new analytics system and a full UI component kit — is written up with visual boards in [`design/`](design/). The app described below still ships the v2 design until that proposal is approved and built.
+
 | | |
 |---|---|
 | **Platform** | Android 8.0+ (minSdk 26), targetSdk 36, compiled with SDK 37.2 |
