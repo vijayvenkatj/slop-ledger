@@ -1,6 +1,5 @@
 package com.paperledger.core.domain
 
-import androidx.compose.runtime.Immutable
 import com.paperledger.core.model.Category
 import com.paperledger.core.model.Txn
 import com.paperledger.core.model.TxnType
@@ -10,17 +9,14 @@ import java.time.ZoneId
 import kotlin.math.floor
 import com.paperledger.core.money.Money
 
-@Immutable
 data class DaySpend(val day: Int, val paise: Long)
 
-@Immutable
 data class CategoryShare(
     val category: Category,
     val paise: Long,
     val percent: Int,
 )
 
-@Immutable
 data class MonthReport(
     val year: Int,
     val month: Int,

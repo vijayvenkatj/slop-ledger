@@ -21,4 +21,6 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "paper-ledger"
-include(":app")
+include(":app", ":core:domain", ":core:data", ":core:designsystem")
+
+enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")

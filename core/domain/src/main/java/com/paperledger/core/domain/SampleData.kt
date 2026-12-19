@@ -87,7 +87,7 @@ object SampleData {
      * 17th becomes [today], clamped to the 1st when today falls early in the month so every
      * row stays inside the current month and the final day is always today.
      */
-    internal fun sampleDate(today: LocalDate, day: Int): LocalDate {
+    fun sampleDate(today: LocalDate, day: Int): LocalDate {
         val first = today.withDayOfMonth(1)
         val shifted = today.plusDays((day - ANCHOR_DAY).toLong())
         return if (shifted.isBefore(first)) first else shifted

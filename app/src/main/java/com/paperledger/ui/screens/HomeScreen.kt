@@ -181,9 +181,10 @@ fun HomeScreen(
                         modifier = Modifier.padding(top = 8.dp),
                     )
 
-                    if (report.comparisonPct != null && report.prevTotalPaise > 0) {
+                    val pct = report.comparisonPct
+                    if (pct != null && report.prevTotalPaise > 0) {
                         ComparisonLede(
-                            pct = report.comparisonPct,
+                            pct = pct,
                             prevName = "last month",
                             modifier = Modifier.padding(top = 10.dp),
                         )

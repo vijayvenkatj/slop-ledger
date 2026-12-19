@@ -1,6 +1,5 @@
 package com.paperledger.core.model
 
-import androidx.compose.runtime.Immutable
 
 enum class TxnType(val key: String, val label: String) {
     EXPENSE("expense", "Expense"),
@@ -11,7 +10,6 @@ enum class TxnType(val key: String, val label: String) {
     }
 }
 
-@Immutable
 data class Category(
     val id: String,
     val name: String,
@@ -20,7 +18,6 @@ data class Category(
     val sortOrder: Int,
 )
 
-@Immutable
 data class Txn(
     val id: String,
     val type: TxnType,
@@ -33,7 +30,6 @@ data class Txn(
     val source: String = "manual",
 )
 
-@Immutable
 data class Autopay(
     val id: String,
     val name: String,
@@ -55,7 +51,6 @@ data class Autopay(
     val isOneTime: Boolean get() = intervalMonths <= 0
 }
 
-@Immutable
 data class MerchantRule(
     val merchantKey: String,
     val merchantDisplay: String,
@@ -63,7 +58,6 @@ data class MerchantRule(
 )
 
 /** Everything the UI needs to label a transaction. */
-@Immutable
 data class LedgerSnapshot(
     val categories: List<Category> = emptyList(),
     val transactions: List<Txn> = emptyList(),

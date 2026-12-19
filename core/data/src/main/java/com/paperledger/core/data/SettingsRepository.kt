@@ -1,6 +1,5 @@
 package com.paperledger.core.data
 
-import androidx.compose.runtime.Immutable
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -23,7 +22,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
-@Immutable
 data class LedgerSettings(
     val hapticsEnabled: Boolean = true,
     val autopayRemindersEnabled: Boolean = true,

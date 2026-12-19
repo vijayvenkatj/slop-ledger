@@ -140,7 +140,7 @@ fun ImportCsvSheet(
                 result.error != null -> {
                     Hairline()
                     Text(
-                        text = result.error,
+                        text = result.error.orEmpty(),
                         style = Type.caption.copy(color = Ledger.Accent, fontSize = 13.sp, lineHeight = 19.sp),
                         modifier = Modifier.padding(vertical = 12.dp),
                     )

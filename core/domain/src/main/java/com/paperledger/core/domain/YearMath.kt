@@ -1,6 +1,5 @@
 package com.paperledger.core.domain
 
-import androidx.compose.runtime.Immutable
 import com.paperledger.core.date.Dates
 import com.paperledger.core.model.Category
 import com.paperledger.core.model.Txn
@@ -11,17 +10,14 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 /** One month inside the year report. */
-@Immutable
 data class MonthSlice(val month: Int, val totalPaise: Long, val count: Int) {
     val hasSpending: Boolean get() = totalPaise > 0L
 }
 
 /** One merchant inside the year report: total spent and how many payments went to them. */
-@Immutable
 data class MerchantShare(val name: String, val paise: Long, val count: Int)
 
 /** Everything The Year needs: totals, twelve month slices, leaders, income and the YoY line. */
-@Immutable
 data class YearReport(
     val year: Int,
     val totalPaise: Long,

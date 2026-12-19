@@ -135,9 +135,10 @@ fun YearScreen(
                 letterSpacing = (-1.9).sp,
                 modifier = Modifier.padding(top = 7.dp),
             )
-            if (report.comparisonPct != null && report.prevYearTotalPaise > 0L) {
+            val pct = report.comparisonPct
+            if (pct != null && report.prevYearTotalPaise > 0L) {
                 ComparisonLede(
-                    pct = report.comparisonPct,
+                    pct = pct,
                     prevName = "in ${year - 1}",
                     modifier = Modifier.padding(top = 10.dp),
                 )
@@ -510,8 +511,9 @@ private fun YearStatsGrid(report: YearReport, modifier: Modifier = Modifier) {
     val heaviest = report.heaviestMonth
     val busiest = report.busiestMonth
     val topMerchant = report.merchants.firstOrNull()
-    val largestDate = if (report.largestTxnMonth != null && report.largestTxnDay != null) {
-        "${report.largestTxnDay} ${Dates.monthShort(report.largestTxnMonth)}"
+    val largestMonth = report.largestTxnMonth
+    val largestDate = if (largestMonth != null && report.largestTxnDay != null) {
+        "${report.largestTxnDay} ${Dates.monthShort(largestMonth)}"
     } else null
     Column(modifier.fillMaxWidth()) {
         InkRule()

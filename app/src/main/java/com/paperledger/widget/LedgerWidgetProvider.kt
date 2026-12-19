@@ -14,8 +14,7 @@ import com.paperledger.MainActivity
 import com.paperledger.R
 import com.paperledger.core.data.LedgerSettings
 import com.paperledger.core.data.SettingsRepository
-import com.paperledger.core.data.db.LedgerDatabase
-import com.paperledger.core.data.toModel
+import com.paperledger.PaperLedgerApp
 import com.paperledger.core.date.Dates
 import com.paperledger.core.domain.WidgetFigures
 import com.paperledger.core.domain.WidgetMath
@@ -111,16 +110,11 @@ abstract class LedgerWidgetBase : AppWidgetProvider() {
             return runCatching {
                 runBlocking {
                     val prefs = runCatching { SettingsRepository(context).current() }.getOrDefault(LedgerSettings())
-                    val db = LedgerDatabase.build(context)
-                    try {
-                        WidgetMath.figures(
-                            transactions = db.transactionDao().getAllActive().map { it.toModel() },
-                            today = today,
-                            monthlyBudgetPaise = prefs.monthlyBudgetPaise,
-                        )
-                    } finally {
-                        db.close()
-                    }
+                    WidgetMath.figures(
+                        transactions = (context.applicationContext as PaperLedgerApp).container.repository.activeTransactions(),
+                        today = today,
+                        monthlyBudgetPaise = prefs.monthlyBudgetPaise,
+                    )
                 }
             }.getOrNull() ?: WidgetFigures(0L, 0L, 0L, 0L)
         }

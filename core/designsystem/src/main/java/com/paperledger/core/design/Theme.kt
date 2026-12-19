@@ -9,7 +9,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
-import com.paperledger.R
+import com.paperledger.core.designsystem.R
 
 /**
  * Paper Ledger v2 — "Editorial, clean".

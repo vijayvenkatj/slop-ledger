@@ -220,6 +220,8 @@ class LedgerRepository(private val db: LedgerDatabase) {
 
     suspend fun getActiveTxn(id: String): Txn? = txnDao.getActiveById(id)?.toModel()
 
+    suspend fun activeTransactions(): List<Txn> = txnDao.getAllActive().map { it.toModel() }
+
     /** Copies a transaction with "now" as its date. Returns the new id. */
     suspend fun duplicateTxn(id: String, nowMillis: Long = System.currentTimeMillis()): String? {
         val txn = txnDao.getActiveById(id) ?: return null
