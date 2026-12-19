@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Paper Ledger</string>
+    <string name="shortcut_add">Add payment</string>
+    <string name="shortcut_add_long">Add a payment</string>
+    <string name="shortcut_autopay">Autopay</string>
+    <string name="shortcut_autopay_long">Open Autopay</string>
+    <string name="shortcut_month">The Month</string>
+    <string name="shortcut_month_long">This month’s report</string>
+    <string name="widget_label">Paper Ledger · Today</string>
+    <string name="widget_description">This month’s spend at a glance, with one-tap add.</string>
+    <string name="widget_compact_label">Paper Ledger · This month</string>
+    <string name="widget_compact_description">This month’s spend in a compact square, with one-tap add.</string>
+    <string name="tile_label">Add payment</string>
+</resources>
