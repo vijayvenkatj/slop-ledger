@@ -22,7 +22,7 @@ object LedgerIcons {
     val Repeat = icon("Repeat", "M17 2.5 20.5 6 17 9.5", "M3.5 11V9.5A3.5 3.5 0 0 1 7 6h13.5", "M7 21.5 3.5 18 7 14.5", "M20.5 13v1.5A3.5 3.5 0 0 1 17 18H3.5")
     val Settings = icon("Settings", "M4 7h9", "M17 7h3", "M15 4.5v5", "M4 17h3", "M11 17h9", "M9 14.5v5")
     val Plus = icon("Plus", "M12 5v14", "M5 12h14")
-    val Income = icon("Income", "M17 7 7 17", "M16 17H7V8")
+    val Income = icon("Income", "M17.5 6.5 6.5 17.5", "M15.5 17.5h-9v-9")
     val TrendDown = icon("TrendDown", "M7 7l10 10", "M17 8v9H8")
     val TrendUp = icon("TrendUp", "M7 17 17 7", "M8 7h9v9")
     val Search = icon("Search", "M10.75 4a6.75 6.75 0 1 1 0 13.5a6.75 6.75 0 1 1 0-13.5z", "M20 20l-4.4-4.4")

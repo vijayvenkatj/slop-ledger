@@ -35,8 +35,8 @@ import androidx.compose.ui.unit.dp
 import com.paperledger.core.design.Ledger
 import com.paperledger.core.design.LocalHaptics
 import com.paperledger.core.design.Radius
-import com.paperledger.core.design.tap
 import com.paperledger.core.design.Type
+import com.paperledger.core.design.tap
 import com.paperledger.core.designsystem.icons.LedgerIcon
 import com.paperledger.core.designsystem.icons.LedgerIcons
 
@@ -77,32 +77,42 @@ fun HeroCard(
     tag: (@Composable () -> Unit)? = null,
     amountStyle: androidx.compose.ui.text.TextStyle = Type.heroAmount,
     amountColor: Color = Ledger.Ink,
+    actions: List<RailAction> = emptyList(),
 ) {
-    SurfaceCard(modifier = modifier, padding = 18.dp) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+    SurfaceCard(modifier = modifier, padding = 0.dp) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(18.dp),
         ) {
-            Label(text = label, modifier = Modifier.weight(1f, fill = false))
-            if (tag != null) {
-                Spacer(Modifier.width(10.dp))
-                tag()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Label(text = label, modifier = Modifier.weight(1f, fill = false))
+                if (tag != null) {
+                    Spacer(Modifier.width(10.dp))
+                    tag()
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            AnimatedHeroAmount(
+                paise = paise,
+                style = amountStyle,
+                color = amountColor,
+            )
+            if (delta != null) {
+                Spacer(Modifier.height(9.dp))
+                delta()
+            }
+            if (footer != null) {
+                Spacer(Modifier.height(15.dp))
+                footer()
             }
         }
-        Spacer(Modifier.height(10.dp))
-        AnimatedHeroAmount(
-            paise = paise,
-            style = amountStyle,
-            color = amountColor,
-        )
-        if (delta != null) {
-            Spacer(Modifier.height(9.dp))
-            delta()
-        }
-        if (footer != null) {
-            Spacer(Modifier.height(15.dp))
-            footer()
+        if (actions.isNotEmpty()) {
+            HeroActionStrip(actions)
         }
     }
 }

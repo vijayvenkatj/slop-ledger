@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -43,13 +44,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -58,7 +60,6 @@ import com.paperledger.core.design.Ledger
 import com.paperledger.core.design.LocalHaptics
 import com.paperledger.core.design.PaperMotion
 import com.paperledger.core.design.Radius
-import com.paperledger.core.design.tap
 import com.paperledger.core.design.Type
 import com.paperledger.core.designsystem.icons.LedgerIcon
 import com.paperledger.core.designsystem.icons.LedgerIcons
@@ -72,53 +73,71 @@ data class RailAction(
 )
 
 @Composable
-fun QuickActionRail(actions: List<RailAction>, modifier: Modifier = Modifier) {
-    val haptics = LocalHaptics.current
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(70.dp)
-            .clip(Radius.rail)
-            .background(Ledger.Ink),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        actions.forEachIndexed { index, action ->
-            if (index > 0) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .padding(vertical = 18.dp)
-                        .width(1.dp)
-                        .background(Ledger.Linen.copy(alpha = 0.15f)),
-                )
-            }
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .tap(role = Role.Button) {
-                        haptics.select()
-                        action.onClick()
-                    },
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                LedgerIcon(
-                    icon = action.icon,
-                    contentDescription = null,
-                    size = 22.dp,
-                    tint = Ledger.Paper,
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = action.label,
-                    style = Type.metaStrong.copy(color = Ledger.Paper),
-                    color = Ledger.Paper,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+fun HeroActionStrip(actions: List<RailAction>, modifier: Modifier = Modifier) {
+    val stacked = LocalDensity.current.fontScale >= 1.5f
+    val divider = Ledger.Linen.copy(alpha = 0.15f)
+    if (stacked) {
+        Column(modifier.fillMaxWidth().background(Ledger.Ink)) {
+            actions.forEachIndexed { index, action ->
+                if (index > 0) {
+                    Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp).height(1.dp).background(divider))
+                }
+                StripZone(action, Modifier.fillMaxWidth())
             }
         }
+    } else {
+        Row(
+            modifier = modifier.fillMaxWidth().height(IntrinsicSize.Min).background(Ledger.Ink),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            actions.forEachIndexed { index, action ->
+                if (index > 0) {
+                    Box(Modifier.fillMaxHeight().padding(vertical = 18.dp).width(1.dp).background(divider))
+                }
+                StripZone(action, Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun StripZone(action: RailAction, modifier: Modifier) {
+    val haptics = LocalHaptics.current
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val wash by animateFloatAsState(if (pressed) 0.10f else 0f, tween(90), label = "stripWash")
+    Row(
+        modifier = modifier
+            .heightIn(min = 60.dp)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button) {
+                haptics.select()
+                action.onClick()
+            }
+            .padding(6.dp)
+            .drawBehind {
+                drawRoundRect(
+                    color = Ledger.Paper.copy(alpha = wash),
+                    cornerRadius = CornerRadius(14.dp.toPx()),
+                )
+            }
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        LedgerIcon(
+            icon = action.icon,
+            contentDescription = null,
+            size = 18.dp,
+            tint = Ledger.Paper,
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = action.label,
+            style = Type.metaStrong.copy(fontSize = 13.5.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold),
+            color = Ledger.Paper,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

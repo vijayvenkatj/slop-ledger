@@ -48,9 +48,10 @@ import com.paperledger.core.designsystem.components.ListDivider
 import com.paperledger.core.designsystem.components.ListRow
 import com.paperledger.core.designsystem.components.Meta
 import com.paperledger.core.designsystem.components.MonogramTile
-import com.paperledger.core.designsystem.components.QuickActionRail
+import com.paperledger.core.designsystem.components.PrimaryButton
 import com.paperledger.core.designsystem.components.RailAction
 import com.paperledger.core.designsystem.components.RowAmount
+import com.paperledger.core.designsystem.components.SecondaryButton
 import com.paperledger.core.designsystem.components.SectionHeader
 import com.paperledger.core.designsystem.components.SurfaceCard
 import com.paperledger.core.designsystem.components.TextLink
@@ -150,17 +151,12 @@ private fun HomeContent(
                 } else {
                     null
                 },
-            )
-            Spacer(Modifier.height(12.dp))
-            QuickActionRail(
                 actions = listOf(
                     RailAction("Add payment", LedgerIcons.Plus, onAddPayment),
                     RailAction("Add income", LedgerIcons.Income, onAddIncome),
-                    RailAction("Autopay", LedgerIcons.Repeat, onOpenAutopay),
                 ),
-                modifier = Modifier.padding(horizontal = 20.dp),
             )
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(14.dp))
             DayByDayCard(
                 state = state,
                 onClick = { onOpenMonth(state.year, state.month) },
@@ -229,20 +225,24 @@ private fun ZeroState(
             textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(max = 280.dp),
         )
-        Spacer(Modifier.height(18.dp))
-        QuickActionRail(
-            actions = listOf(
-                RailAction("Add payment", LedgerIcons.Plus, onAddPayment),
-                RailAction("Add income", LedgerIcons.Income, onAddIncome),
-                RailAction("Autopay", LedgerIcons.Repeat, onOpenAutopay),
-            ),
-            modifier = Modifier.padding(horizontal = 20.dp),
-        )
-        Spacer(Modifier.height(18.dp))
-        TextLink(
-            text = if (state.firstRun) "+ Add your first payment" else "+ Add a payment",
-            onClick = onAddPayment,
-        )
+        Spacer(Modifier.height(22.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            PrimaryButton(
+                text = if (state.firstRun) "Add your first payment" else "Add payment",
+                onClick = onAddPayment,
+                icon = LedgerIcons.Plus,
+            )
+            SecondaryButton(
+                text = "Add income",
+                onClick = onAddIncome,
+                icon = LedgerIcons.Income,
+            )
+        }
         if (!state.firstRun && state.upcoming.isNotEmpty()) {
             Spacer(Modifier.height(22.dp))
             UpcomingSection(

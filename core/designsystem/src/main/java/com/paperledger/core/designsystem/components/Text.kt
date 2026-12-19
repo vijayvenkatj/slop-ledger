@@ -2,70 +2,64 @@ package com.paperledger.core.designsystem.components
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 import com.paperledger.core.design.Ledger
 import com.paperledger.core.design.LocalHaptics
-import com.paperledger.core.design.Radius
 import com.paperledger.core.design.Type
 import com.paperledger.core.designsystem.icons.LedgerIcon
 import com.paperledger.core.designsystem.icons.LedgerIcons
 import java.util.Locale
 import kotlin.math.abs
 
-@Composable
-fun BrandMark(modifier: Modifier = Modifier, size: Dp = 26.dp, inverted: Boolean = false) {
-    val container = if (inverted) Ledger.Paper else Ledger.Ink
-    val glyph = if (inverted) Ledger.Ink else Ledger.Paper
-    val glyphSize = 15f * size.value / 26f
-    Box(
-        modifier = modifier
-            .size(size)
-            .clip(RoundedCornerShape(size * 8f / 26f))
-            .background(container)
-            .clearAndSetSemantics {},
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = "P",
-            style = Type.brandInitial.copy(
-                fontSize = glyphSize.sp,
-                lineHeight = glyphSize.sp,
-                color = glyph,
-            ),
-            modifier = Modifier.padding(top = 1.dp),
+private val BrandGlyph: ImageVector =
+    ImageVector.Builder(name = "BrandGlyph", defaultWidth = 11.dp, defaultHeight = 17.dp, viewportWidth = 11f, viewportHeight = 17f)
+        .addGroup(translationX = -6.5f, translationY = -3f)
+        .addPath(pathData = addPathNodes("M6.5,3H9.3V20L7.9,18.6L6.5,20Z"), fill = SolidColor(Ledger.Clay))
+        .addPath(
+            pathData = addPathNodes("M9.3,4.5H13.5A4,4 0,0 1,13.5,12.5H9.3ZM9.3,6.8H13.5A1.7,1.7 0,0 1,13.5,10.2H9.3Z"),
+            pathFillType = PathFillType.EvenOdd,
+            fill = SolidColor(Ledger.Ink),
         )
-    }
+        .clearGroup()
+        .build()
+
+@Composable
+fun BrandMark(modifier: Modifier = Modifier, height: Dp = 20.dp) {
+    Image(
+        painter = rememberVectorPainter(BrandGlyph),
+        contentDescription = null,
+        modifier = modifier.size(width = height * 11f / 17f, height = height),
+    )
 }
 
 @Composable
@@ -75,7 +69,7 @@ fun BrandHeader(periodTag: String, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BrandMark()
-        Spacer(Modifier.width(9.dp))
+        Spacer(Modifier.width(10.dp))
         Text(
             text = "Paper Ledger",
             style = Type.wordmark,

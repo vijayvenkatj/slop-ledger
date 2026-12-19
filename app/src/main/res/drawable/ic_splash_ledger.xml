@@ -7,13 +7,11 @@
     <path
         android:fillColor="#0C0C0D"
         android:pathData="M44,30H64A14,14 0,0 1,78,44V64A14,14 0,0 1,64,78H44A14,14 0,0 1,30,64V44A14,14 0,0 1,44,30Z" />
-    <group
-        android:translateX="42.523"
-        android:translateY="66.000"
-        android:scaleX="0.034384"
-        android:scaleY="-0.034384">
-        <path
-            android:fillColor="#FFFDFA"
-            android:pathData="M82 0V698H396Q444 698 482.5 682.5Q521 667 548.0 638.5Q575 610 589.0 570.0Q603 530 603 482Q603 433 589.0 393.5Q575 354 548.0 325.5Q521 297 482.5 281.5Q444 266 396 266H214V0ZM214 380H384Q422 380 444.0 400.5Q466 421 466 459V505Q466 543 444.0 563.0Q422 583 384 583H214Z" />
-    </group>
+    <path
+        android:fillColor="#B14E2C"
+        android:pathData="M44.941,40H49.553V68L47.247,65.694L44.941,68Z" />
+    <path
+        android:fillColor="#FFFDFA"
+        android:fillType="evenOdd"
+        android:pathData="M49.553,42.471H56.471A6.588,6.588 0,0 1,56.471,55.647H49.553ZM49.553,46.259H56.471A2.8,2.8 0,0 1,56.471,51.859H49.553Z" />
 </vector>

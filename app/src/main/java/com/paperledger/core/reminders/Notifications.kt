@@ -128,7 +128,7 @@ object Notifications {
 
         val notification = NotificationCompat.Builder(context, CHANNEL_AUTOPAY)
             .setSmallIcon(R.drawable.ic_stat_ledger)
-            .setColor(0xFF1C1D1A.toInt())
+            .setColor(0xFF0C0C0D.toInt())
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -157,7 +157,7 @@ object Notifications {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_DAILY)
             .setSmallIcon(R.drawable.ic_stat_ledger)
-            .setColor(0xFF1C1D1A.toInt())
+            .setColor(0xFF0C0C0D.toInt())
             .setContentTitle("Any spends today?")
             .setContentText("Takes two taps. Just the amount and where.")
             .setStyle(NotificationCompat.BigTextStyle().bigText("Takes two taps. Just the amount and where."))
@@ -175,7 +175,7 @@ object Notifications {
         if (!canPost(context)) return
         val notification = NotificationCompat.Builder(context, CHANNEL_CONFIRM)
             .setSmallIcon(R.drawable.ic_stat_ledger)
-            .setColor(0xFF1C1D1A.toInt())
+            .setColor(0xFF0C0C0D.toInt())
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))

@@ -48,7 +48,7 @@ fun LockScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BrandMark()
-            Spacer(Modifier.width(9.dp))
+            Spacer(Modifier.width(10.dp))
             Text(
                 text = "Paper Ledger",
                 style = Type.wordmark,

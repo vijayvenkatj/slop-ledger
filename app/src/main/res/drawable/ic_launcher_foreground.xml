@@ -4,13 +4,11 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group
-        android:translateX="38.798"
-        android:translateY="70.000"
-        android:scaleX="0.045845"
-        android:scaleY="-0.045845">
-        <path
-            android:fillColor="#F8EFE5"
-            android:pathData="M82 0V698H396Q444 698 482.5 682.5Q521 667 548.0 638.5Q575 610 589.0 570.0Q603 530 603 482Q603 433 589.0 393.5Q575 354 548.0 325.5Q521 297 482.5 281.5Q444 266 396 266H214V0ZM214 380H384Q422 380 444.0 400.5Q466 421 466 459V505Q466 543 444.0 563.0Q422 583 384 583H214Z" />
-    </group>
+    <path
+        android:fillColor="#B14E2C"
+        android:pathData="M41.706,35H47.965V73L44.835,69.871L41.706,73Z" />
+    <path
+        android:fillColor="#FFFDFA"
+        android:fillType="evenOdd"
+        android:pathData="M47.965,38.353H57.353A8.941,8.941 0,0 1,57.353,56.235H47.965ZM47.965,43.494H57.353A3.8,3.8 0,0 1,57.353,51.094H47.965Z" />
 </vector>
