@@ -1,10 +1,10 @@
 package com.paperledger.core.designsystem.components
 
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -354,18 +354,18 @@ fun AmountField(
 
 @Composable
 private fun AmountCaret() {
-    val transition = rememberInfiniteTransition(label = "amount-caret")
-    val alpha by transition.animateFloat(
-        initialValue = 1f,
-        targetValue = 0.12f,
-        animationSpec = infiniteRepeatable(tween(530), RepeatMode.Reverse),
-        label = "amount-caret-alpha",
-    )
+    var visible by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(530)
+            visible = !visible
+        }
+    }
     Box(
         Modifier
             .width(2.dp)
             .height(36.dp)
-            .graphicsLayer { this.alpha = alpha }
+            .graphicsLayer { alpha = if (visible) 1f else 0f }
             .clip(RoundedCornerShape(2.dp))
             .background(Ledger.Clay),
     )

@@ -497,12 +497,12 @@ private fun AddPaymentContent(
                     },
                     focusRequester = noteFocus,
                     onDone = { commitEditor() },
-                    placeholder = "+ Add a note",
+                    placeholder = "Add a note",
                 )
             } else {
                 NoteChip(
                     text = note,
-                    placeholder = "+ Add a note",
+                    placeholder = "Add a note",
                     onClick = { openEditor(PaymentEditor.NOTE) },
                     modifier = Modifier.fillMaxWidth(),
                 )
