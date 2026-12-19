@@ -79,38 +79,6 @@ import kotlinx.coroutines.delay
 import com.paperledger.ui.sheets.SavingsTargetSheet
 import com.paperledger.ui.sheets.ImportCsvSheet
 
-/** What a notification tap asked the app to open. */
-data class OpenRequest(val open: String, val autopayId: String? = null)
-
-object Routes {
-    const val HOME = "home"
-    const val ACTIVITY = "activity"
-    const val AUTOPAY = "autopay"
-    const val SETTINGS = "settings"
-    const val MONTH = "month/{year}/{month}"
-    const val RECEIPT = "receipt/{id}"
-    const val CATEGORIES = "categories"
-    const val RULES = "rules"
-    const val TRASH = "recently-deleted"
-    const val BUDGETS = "budgets"
-    const val YEAR = "year/{year}"
-
-    /** The four tab roots. Everything else is a "pushed" page. */
-    val TAB_ROUTES = setOf(HOME, ACTIVITY, AUTOPAY, SETTINGS)
-
-    fun month(year: Int, month: Int) = "month/$year/$month"
-    fun receipt(id: String) = "receipt/$id"
-    fun year(year: Int) = "year/$year"
-
-    fun tabFor(route: String?): Tab? = when (route) {
-        HOME -> Tab.HOME
-        ACTIVITY -> Tab.ACTIVITY
-        AUTOPAY -> Tab.AUTOPAY
-        SETTINGS -> Tab.SETTINGS
-        else -> null
-    }
-}
-
 // ------------------------------------------------------------------ navigation motion
 //
 // One grammar for the whole app:
@@ -176,54 +144,20 @@ fun LedgerApp(
     val settings by container.store.settings.collectAsStateWithLifecycle()
     val deletedTxns by container.store.deletedTxns.collectAsStateWithLifecycle()
     val deletedAutopays by container.store.deletedAutopays.collectAsStateWithLifecycle()
-    // One-shot drill-down requests handed from The Month to the Activity tab.
-    var activityCategoryFocus by rememberSaveable { mutableStateOf<String?>(null) }
-    var activityMonthFocus by rememberSaveable { mutableStateOf<Int?>(null) }
-    var activityDayFocus by rememberSaveable { mutableStateOf<Long?>(null) }
     val navController = rememberNavController()
     val sheets = remember { SheetController() }
     val tabReselect = remember { TabReselect() }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
-    // Which tab stays lit while a pushed page is on top. Updated whenever a tab root becomes
-    // current, so it always reflects the tab the pushed page came from.
-    var activeTabName by rememberSaveable { mutableStateOf(Tab.HOME.name) }
-    LaunchedEffect(currentRoute) {
-        Routes.tabFor(currentRoute)?.let { activeTabName = it.name }
-    }
-
-    fun onTab(tab: Tab) {
-        val onPushedPage = currentRoute != null && Routes.tabFor(currentRoute) == null
-        when {
-            // Re-tapping the lit tab: from a pushed page it returns to that tab's root,
-            // from the root itself it asks the tab to glide back to the top.
-            currentRoute == tab.route -> tabReselect.fire(tab)
-            onPushedPage && activeTabName == tab.name ->
-                navController.popBackStack(tab.route, inclusive = false)
-            else -> {
-                activeTabName = tab.name
-                navController.navigate(tab.route) {
-                    // Save every tab's state, including when coming back to Home, so a month
-                    // filter or a search in Activity survives a detour through another tab.
-                    popUpTo(Routes.HOME) { saveState = true }
-                    launchSingleTop = true
-                    restoreState = true
-                }
-                // A tab tap is a promise: it lands on that tab's root. If the restored stack
-                // still had a pushed page on top (e.g. The Month saved on Home), step back to
-                // the root so the tab never reopens on a detail page.
-                if (navController.currentDestination?.route != tab.route) {
-                    navController.popBackStack(tab.route, inclusive = false)
-                }
-            }
-        }
-    }
+    val navigator = rememberAppNavigator(navController, tabReselect)
+    LaunchedEffect(currentRoute) { navigator.syncActiveTab(currentRoute) }
+    val onTab: (Tab) -> Unit = navigator::openTab
 
     val openAdd: () -> Unit = { sheets.openAddPayment() }
 
     // The bar is lit for the tab the pushed page came from; on tab roots it follows the route.
-    val barActive = Routes.tabFor(currentRoute) ?: Tab.valueOf(activeTabName)
+    val barActive = Routes.tabFor(currentRoute) ?: navigator.activeTab
 
     val today by container.clock.today.collectAsStateWithLifecycle()
 
@@ -270,6 +204,7 @@ fun LedgerApp(
         LocalSheets provides sheets,
         LocalSnackbar provides container.snackbar,
         LocalTabReselect provides tabReselect,
+        LocalNavigator provides navigator,
     ) {
         Box(Modifier.fillMaxSize().background(Ledger.Bg)) {
             val snapshot = snapshotState
@@ -291,7 +226,7 @@ fun LedgerApp(
                     composable(Routes.HOME) {
                         HomeScreen(
                             snapshot = snapshot,
-                            onTab = ::onTab,
+                            onTab = onTab,
                             onAdd = openAdd,
                             onOpenMonth = { y, m -> navController.navigate(Routes.month(y, m)) },
                             onOpenReceipt = { id -> navController.navigate(Routes.receipt(id)) },
@@ -305,17 +240,13 @@ fun LedgerApp(
                     composable(Routes.ACTIVITY) {
                         ActivityScreen(
                             snapshot = snapshot,
-                            onTab = ::onTab,
+                            onTab = onTab,
                             onAdd = openAdd,
                             onOpenReceipt = { id -> navController.navigate(Routes.receipt(id)) },
-                            focusCategoryId = activityCategoryFocus,
-                            focusMonthInt = activityMonthFocus,
-                            focusDayEpoch = activityDayFocus,
-                            onFocusConsumed = {
-                                activityCategoryFocus = null
-                                activityMonthFocus = null
-                                activityDayFocus = null
-                            },
+                            focusCategoryId = navigator.pendingActivityFocus?.categoryId,
+                            focusMonthInt = navigator.pendingActivityFocus?.monthIndex,
+                            focusDayEpoch = navigator.pendingActivityFocus?.dayEpoch,
+                            onFocusConsumed = navigator::consumeActivityFocus,
                         )
                     }
                     composable(Routes.AUTOPAY) {
@@ -323,7 +254,7 @@ fun LedgerApp(
                             vm = vm,
                             snapshot = snapshot,
                             remindersOn = settings.autopayRemindersEnabled,
-                            onTab = ::onTab,
+                            onTab = onTab,
                             onAdd = openAdd,
                             onOpenPlan = { id -> sheets.openEditAutopay(id) },
                             onAddPlan = { type -> sheets.openAddAutopay(type) },
@@ -336,7 +267,7 @@ fun LedgerApp(
                             vm = vm,
                             snapshot = snapshot,
                             settings = settings,
-                            onTab = ::onTab,
+                            onTab = onTab,
                             onAdd = openAdd,
                             onOpenCategories = { navController.navigate(Routes.CATEGORIES) },
                             onOpenRules = { navController.navigate(Routes.RULES) },
@@ -370,16 +301,10 @@ fun LedgerApp(
                                 }
                             },
                             onOpenCategory = { id, y, m ->
-                                activityCategoryFocus = id
-                                activityMonthFocus = y * 12 + m - 1
-                                activityDayFocus = null
-                                onTab(Tab.ACTIVITY)
+                                navigator.openActivity(ActivityFocus(categoryId = id, monthIndex = y * 12 + m - 1))
                             },
                             onOpenDay = { date ->
-                                activityDayFocus = date.toEpochDay()
-                                activityCategoryFocus = null
-                                activityMonthFocus = null
-                                onTab(Tab.ACTIVITY)
+                                navigator.openActivity(ActivityFocus(dayEpoch = date.toEpochDay()))
                             },
                         )
                     }
@@ -457,7 +382,7 @@ fun LedgerApp(
                 // content (the lit tab stays on the section the page came from).
                 BottomBar(
                     active = barActive,
-                    onTab = ::onTab,
+                    onTab = onTab,
                     onAdd = openAdd,
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )

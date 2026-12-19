@@ -225,7 +225,7 @@ fun SettingsScreen(
                 SettingsRow(
                     title = "Daily log reminder",
                     subtitle = "a nudge to record your spends",
-                    onClick = { haptics.select(); sheets.open(Sheet.DailyReminder()) },
+                    onClick = { haptics.select(); sheets.open(Sheet.DailyReminder) },
                 ) {
                     Text(
                         text = if (settings.dailyReminderEnabled) Dates.formatMinutesOfDay(settings.dailyReminderMinutes) else "Off",
@@ -288,7 +288,7 @@ fun SettingsScreen(
                     title = "Savings target",
                     subtitle = if (settings.monthlySavingsTargetPaise > 0L) "${Money.formatRupees(settings.monthlySavingsTargetPaise)} a month to keep"
                     else "an optional amount to keep each month",
-                    onClick = { haptics.select(); sheets.open(Sheet.SavingsTarget()) },
+                    onClick = { haptics.select(); sheets.open(Sheet.SavingsTarget) },
                 ) {
                     Chevron()
                 }
@@ -298,21 +298,21 @@ fun SettingsScreen(
                 SettingsRow(
                     title = "Export",
                     subtitle = "CSV or JSON — your data, always yours",
-                    onClick = { haptics.select(); sheets.open(Sheet.Export()) },
+                    onClick = { haptics.select(); sheets.open(Sheet.Export) },
                 ) {
                     Chevron()
                 }
                 SettingsRow(
                     title = "Import CSV",
                     subtitle = "add payments from a Paper Ledger CSV",
-                    onClick = { haptics.select(); sheets.open(Sheet.ImportCsv()) },
+                    onClick = { haptics.select(); sheets.open(Sheet.ImportCsv) },
                 ) {
                     Chevron()
                 }
                 SettingsRow(
                     title = "Restore backup",
                     subtitle = "bring a JSON backup back in",
-                    onClick = { haptics.select(); sheets.open(Sheet.Restore()) },
+                    onClick = { haptics.select(); sheets.open(Sheet.Restore) },
                 ) {
                     Chevron()
                 }

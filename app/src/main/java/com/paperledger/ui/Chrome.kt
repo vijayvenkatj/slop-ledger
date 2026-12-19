@@ -54,28 +54,6 @@ import com.paperledger.core.design.tap
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 
-enum class Tab(val route: String, val label: String) {
-    HOME("home", "Home"),
-    ACTIVITY("activity", "Activity"),
-    AUTOPAY("autopay", "Autopay"),
-    SETTINGS("settings", "Settings"),
-}
-
-/**
- * Re-tapping the active tab asks that tab to scroll back to the top (or, in a search, to close
- * the search first). Events rather than state, so a screen that re-enters composition never
- * replays an old pulse.
- */
-class TabReselect {
-    private val _events = MutableSharedFlow<Tab>(extraBufferCapacity = 1)
-    val events: SharedFlow<Tab> = _events
-    fun fire(tab: Tab) {
-        _events.tryEmit(tab)
-    }
-}
-
-val LocalTabReselect = staticCompositionLocalOf<TabReselect> { error("TabReselect not provided") }
-
 @Composable
 fun rememberNavBarBottom(): Dp =
     WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
