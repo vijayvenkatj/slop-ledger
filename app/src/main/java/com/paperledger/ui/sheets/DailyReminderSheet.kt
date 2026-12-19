@@ -49,7 +49,7 @@ import com.paperledger.core.design.LocalHaptics
 import com.paperledger.core.design.QuietLink
 import com.paperledger.core.design.Type
 import com.paperledger.core.reminders.Notifications
-import com.paperledger.ui.MainViewModel
+import com.paperledger.app.LedgerActions
 import java.util.Locale
 import com.paperledger.core.design.StepKey
 
@@ -60,7 +60,7 @@ import com.paperledger.core.design.StepKey
  */
 @Composable
 fun DailyReminderSheet(
-    vm: MainViewModel,
+    vm: LedgerActions,
     settings: LedgerSettings,
     onClose: () -> Unit,
     closeSignal: Int = 0,

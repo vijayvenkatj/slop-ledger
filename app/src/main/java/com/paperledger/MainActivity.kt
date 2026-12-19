@@ -26,7 +26,6 @@ import com.paperledger.core.design.LedgerTheme
 import com.paperledger.core.reminders.Notifications
 import com.paperledger.ui.LedgerApp
 import com.paperledger.ui.LockScreen
-import com.paperledger.ui.MainViewModel
 import com.paperledger.ui.OpenRequest
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.CompositionLocalProvider
@@ -65,7 +64,6 @@ class MainActivity : ComponentActivity() {
         val container = (application as PaperLedgerApp).container
 
         setContent {
-            val vm: MainViewModel = viewModel(factory = MainViewModel.Factory(application as PaperLedgerApp))
             val prefs by container.settings.settings.collectAsState(initial = null)
             val enabled = prefs?.appLockEnabled == true
 
@@ -86,7 +84,7 @@ class MainActivity : ComponentActivity() {
             }
 
             // Haptics are provided above the lock gate too, so its Unlock button stays tactile.
-            val platformHaptics = rememberPlatformHaptics(vm.haptics)
+            val platformHaptics = rememberPlatformHaptics(container.haptics)
             CompositionLocalProvider(LocalHaptics provides platformHaptics) {
                 LedgerTheme {
                     when {
@@ -96,7 +94,7 @@ class MainActivity : ComponentActivity() {
                             onUnlock = { authenticate { ok -> if (ok) locked = false } },
                         )
                         else -> LedgerApp(
-                            vm = vm,
+                            container = container,
                             pendingOpen = pendingOpen,
                             onOpenConsumed = { pendingOpen = null },
                         )
@@ -108,6 +106,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        (application as PaperLedgerApp).container.clock.refresh()
         val stoppedAt = stoppedAtMillis
         stoppedAtMillis = 0L
         // Back after a real pause (not a quick detour to a file picker): ask for the screen lock.

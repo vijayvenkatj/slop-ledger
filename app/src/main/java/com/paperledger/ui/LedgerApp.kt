@@ -32,7 +32,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.paperledger.app.LedgerActions
 import com.paperledger.core.data.LedgerSettings
+import com.paperledger.di.AppContainer
 import com.paperledger.core.design.Ledger
 import com.paperledger.core.design.LocalHaptics
 import com.paperledger.core.design.LocalSnackbar
@@ -165,14 +167,15 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.underPageIn(): Ent
 
 @Composable
 fun LedgerApp(
-    vm: MainViewModel,
+    container: AppContainer,
     pendingOpen: OpenRequest?,
     onOpenConsumed: () -> Unit,
 ) {
-    val snapshotState by vm.snapshot.collectAsStateWithLifecycle()
-    val settings by vm.settings.collectAsStateWithLifecycle()
-    val deletedTxns by vm.deletedTxns.collectAsStateWithLifecycle()
-    val deletedAutopays by vm.deletedAutopays.collectAsStateWithLifecycle()
+    val vm = container.actions
+    val snapshotState by container.store.snapshot.collectAsStateWithLifecycle()
+    val settings by container.store.settings.collectAsStateWithLifecycle()
+    val deletedTxns by container.store.deletedTxns.collectAsStateWithLifecycle()
+    val deletedAutopays by container.store.deletedAutopays.collectAsStateWithLifecycle()
     // One-shot drill-down requests handed from The Month to the Activity tab.
     var activityCategoryFocus by rememberSaveable { mutableStateOf<String?>(null) }
     var activityMonthFocus by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -222,22 +225,7 @@ fun LedgerApp(
     // The bar is lit for the tab the pushed page came from; on tab roots it follows the route.
     val barActive = Routes.tabFor(currentRoute) ?: Tab.valueOf(activeTabName)
 
-    // "Today" is state, not a constant: it refreshes whenever the app comes back to the
-    // foreground and once just after midnight, so Home / The Month never show a stale day.
-    var today by remember { mutableStateOf(Dates.today()) }
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) today = Dates.today()
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-    LaunchedEffect(today) {
-        val nextMidnight = Dates.millisOf(today.plusDays(1), LocalTime.MIDNIGHT, ZoneId.systemDefault())
-        delay((nextMidnight - System.currentTimeMillis()).coerceAtLeast(1_000L) + 300L)
-        today = Dates.today()
-    }
+    val today by container.clock.today.collectAsStateWithLifecycle()
 
     // Notification taps: open Add payment or jump to Autopay (and the due plan's sheet).
     // Waits for the first snapshot: NavHost only exists once there is data to show, and
@@ -265,7 +253,7 @@ fun LedgerApp(
                 val id = request.autopayId
                 if (id != null) {
                     val snap = withTimeoutOrNull(1500) {
-                        vm.snapshot.first { it != null && it.categories.isNotEmpty() }
+                        container.store.snapshot.first { it != null && it.categories.isNotEmpty() }
                     }
                     val plan = snap?.autopays?.firstOrNull { it.id == id }
                     if (plan != null && !plan.paused) sheets.openMarkPaid(id)
@@ -275,12 +263,12 @@ fun LedgerApp(
         onOpenConsumed()
     }
 
-    val haptics = rememberPlatformHaptics(vm.haptics)
+    val haptics = rememberPlatformHaptics(container.haptics)
     CompositionLocalProvider(
         LocalToday provides today,
         LocalHaptics provides haptics,
         LocalSheets provides sheets,
-        LocalSnackbar provides vm.snackbar,
+        LocalSnackbar provides container.snackbar,
         LocalTabReselect provides tabReselect,
     ) {
         Box(Modifier.fillMaxSize().background(Ledger.Bg)) {
@@ -475,7 +463,7 @@ fun LedgerApp(
                 )
 
                 // Snackbar floats above the tab bar, under any open sheet (dialogs live in their own window).
-                SnackbarHost(vm.snackbar, Modifier.align(Alignment.BottomCenter), bottomPadding = 96.dp)
+                SnackbarHost(container.snackbar, Modifier.align(Alignment.BottomCenter), bottomPadding = 96.dp)
 
                 SheetHost(
                     vm = vm,
@@ -490,7 +478,7 @@ fun LedgerApp(
 
 @Composable
 private fun SheetHost(
-    vm: MainViewModel,
+    vm: LedgerActions,
     snapshot: LedgerSnapshot,
     settings: LedgerSettings,
     sheets: SheetController,

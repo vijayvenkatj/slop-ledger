@@ -47,7 +47,7 @@ import com.paperledger.core.design.tap
 import com.paperledger.core.model.LedgerSnapshot
 import com.paperledger.core.model.TxnType
 import com.paperledger.core.money.Money
-import com.paperledger.ui.MainViewModel
+import com.paperledger.app.LedgerActions
 import com.paperledger.ui.nextRenewalLabel
 import kotlinx.coroutines.delay
 import java.time.LocalDate
@@ -66,7 +66,7 @@ import com.paperledger.core.design.LocalToday
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MarkPaidSheet(
-    vm: MainViewModel,
+    vm: LedgerActions,
     snapshot: LedgerSnapshot,
     autopayId: String,
     onClose: () -> Unit,

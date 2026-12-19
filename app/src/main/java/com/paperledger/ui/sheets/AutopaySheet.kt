@@ -50,7 +50,7 @@ import com.paperledger.core.design.tap
 import com.paperledger.core.model.LedgerSnapshot
 import com.paperledger.core.model.TxnType
 import com.paperledger.core.money.Money
-import com.paperledger.ui.MainViewModel
+import com.paperledger.app.LedgerActions
 import java.time.LocalDate
 import java.util.Locale
 import androidx.compose.foundation.layout.offset
@@ -80,7 +80,7 @@ internal fun rawFromPaise(paise: Long): String {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AutopaySheet(
-    vm: MainViewModel,
+    vm: LedgerActions,
     snapshot: LedgerSnapshot,
     editId: String?,
     initialType: TxnType = TxnType.EXPENSE,

@@ -48,13 +48,13 @@ import com.paperledger.core.design.tap
 import com.paperledger.core.model.LedgerSnapshot
 import com.paperledger.core.model.TxnType
 import com.paperledger.core.model.merchantKey
-import com.paperledger.ui.MainViewModel
+import com.paperledger.app.LedgerActions
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RuleSheet(
-    vm: MainViewModel,
+    vm: LedgerActions,
     snapshot: LedgerSnapshot,
     merchantKeyArg: String?,
     onClose: () -> Unit,

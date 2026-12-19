@@ -30,7 +30,7 @@ import com.paperledger.core.design.Ledger
 import com.paperledger.core.design.LedgerSheet
 import com.paperledger.core.design.LocalHaptics
 import com.paperledger.core.design.Type
-import com.paperledger.ui.MainViewModel
+import com.paperledger.app.LedgerActions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -48,7 +48,7 @@ import com.paperledger.core.money.Money
  */
 @Composable
 fun RestoreSheet(
-    vm: MainViewModel,
+    vm: LedgerActions,
     onClose: () -> Unit,
     closeSignal: Int = 0,
     onDismissed: () -> Unit = onClose,

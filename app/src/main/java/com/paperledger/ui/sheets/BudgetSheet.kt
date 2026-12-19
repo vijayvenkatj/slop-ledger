@@ -54,7 +54,7 @@ import com.paperledger.core.domain.MonthMath
 import com.paperledger.core.model.LedgerSnapshot
 import com.paperledger.core.model.TxnType
 import com.paperledger.core.money.Money
-import com.paperledger.ui.MainViewModel
+import com.paperledger.app.LedgerActions
 import kotlinx.coroutines.delay
 import java.time.YearMonth
 import com.paperledger.core.design.LocalToday
@@ -65,7 +65,7 @@ import com.paperledger.core.design.LocalToday
  */
 @Composable
 fun BudgetSheet(
-    vm: MainViewModel,
+    vm: LedgerActions,
     snapshot: LedgerSnapshot,
     settings: LedgerSettings,
     categoryId: String?,

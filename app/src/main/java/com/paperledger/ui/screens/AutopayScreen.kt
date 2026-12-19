@@ -46,7 +46,7 @@ import com.paperledger.core.design.tap
 import com.paperledger.core.model.Autopay
 import com.paperledger.core.model.LedgerSnapshot
 import com.paperledger.core.money.Money
-import com.paperledger.ui.MainViewModel
+import com.paperledger.app.LedgerActions
 import com.paperledger.ui.Tab
 import com.paperledger.ui.TabScaffold
 import com.paperledger.ui.daysUntil
@@ -68,7 +68,7 @@ import com.paperledger.core.design.AnimatedBigAmount
 
 @Composable
 fun AutopayScreen(
-    vm: MainViewModel,
+    vm: LedgerActions,
     snapshot: LedgerSnapshot,
     remindersOn: Boolean,
     onTab: (Tab) -> Unit,

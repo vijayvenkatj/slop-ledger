@@ -51,7 +51,7 @@ import com.paperledger.core.model.category
 import com.paperledger.core.model.displayName
 import com.paperledger.core.model.merchantKey
 import com.paperledger.core.money.Money
-import com.paperledger.ui.MainViewModel
+import com.paperledger.app.LedgerActions
 import com.paperledger.ui.PushedTopRow
 import com.paperledger.ui.LocalSheets
 import com.paperledger.ui.sheets.categoriesOfType
@@ -65,7 +65,7 @@ import androidx.compose.ui.text.style.TextOverflow
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ReceiptScreen(
-    vm: MainViewModel,
+    vm: LedgerActions,
     snapshot: LedgerSnapshot,
     txnId: String,
     onBack: () -> Unit,

@@ -48,7 +48,7 @@ import com.paperledger.core.design.QuietLink
 import com.paperledger.core.design.SerifDisplayFamily
 import com.paperledger.core.design.Type
 import com.paperledger.core.money.Money
-import com.paperledger.ui.MainViewModel
+import com.paperledger.app.LedgerActions
 import kotlinx.coroutines.delay
 
 /**
@@ -57,7 +57,7 @@ import kotlinx.coroutines.delay
  */
 @Composable
 fun SavingsTargetSheet(
-    vm: MainViewModel,
+    vm: LedgerActions,
     settings: LedgerSettings,
     onClose: () -> Unit,
     closeSignal: Int = 0,

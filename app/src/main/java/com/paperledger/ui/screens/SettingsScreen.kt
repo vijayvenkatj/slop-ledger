@@ -38,7 +38,7 @@ import com.paperledger.core.design.LocalHaptics
 import com.paperledger.core.design.Type
 import com.paperledger.core.design.tap
 import com.paperledger.core.model.LedgerSnapshot
-import com.paperledger.ui.MainViewModel
+import com.paperledger.app.LedgerActions
 import com.paperledger.ui.Sheet
 import com.paperledger.ui.Tab
 import com.paperledger.ui.TabScaffold
@@ -69,7 +69,7 @@ import android.app.KeyguardManager
 
 @Composable
 fun SettingsScreen(
-    vm: MainViewModel,
+    vm: LedgerActions,
     snapshot: LedgerSnapshot,
     settings: LedgerSettings,
     onTab: (Tab) -> Unit,

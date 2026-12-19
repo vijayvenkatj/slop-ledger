@@ -35,13 +35,13 @@ import com.paperledger.core.design.LedgerSheet
 import com.paperledger.core.design.Type
 import com.paperledger.core.model.LedgerSnapshot
 import com.paperledger.core.model.displayName
-import com.paperledger.ui.MainViewModel
+import com.paperledger.app.LedgerActions
 import kotlinx.coroutines.delay
 
 /** Small sheet for editing a payment's note from the Receipt. */
 @Composable
 fun NoteSheet(
-    vm: MainViewModel,
+    vm: LedgerActions,
     snapshot: LedgerSnapshot,
     txnId: String,
     onClose: () -> Unit,

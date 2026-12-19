@@ -43,13 +43,13 @@ import com.paperledger.core.design.tap
 import com.paperledger.core.domain.Categories
 import com.paperledger.core.model.LedgerSnapshot
 import com.paperledger.core.model.TxnType
-import com.paperledger.ui.MainViewModel
+import com.paperledger.app.LedgerActions
 import kotlinx.coroutines.delay
 import com.paperledger.core.design.SegmentedControl
 
 @Composable
 fun CategorySheet(
-    vm: MainViewModel,
+    vm: LedgerActions,
     snapshot: LedgerSnapshot,
     categoryId: String?,
     initialType: TxnType,

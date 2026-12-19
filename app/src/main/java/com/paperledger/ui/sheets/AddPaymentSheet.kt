@@ -80,7 +80,7 @@ import com.paperledger.core.model.Txn
 import com.paperledger.core.model.TxnType
 import com.paperledger.core.model.merchantKey
 import com.paperledger.core.money.Money
-import com.paperledger.ui.MainViewModel
+import com.paperledger.app.LedgerActions
 import kotlinx.coroutines.delay
 import com.paperledger.core.design.SegmentedControl
 
@@ -122,7 +122,7 @@ private enum class PaymentEditor { AMOUNT, NOTE, MERCHANT }
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun AddPaymentSheet(
-    vm: MainViewModel,
+    vm: LedgerActions,
     snapshot: LedgerSnapshot,
     editId: String?,
     repeatFrom: String? = null,
