@@ -60,6 +60,8 @@ data class YearReport(
     val savingsTargetPaise: Long = 0L,
     /** Kept amount as a percentage of the savings target, rounded; null when there is no target. */
     val savingsTargetPct: Int? = null,
+    val committedCount: Int = 0,
+    val everydayCount: Int = 0,
 ) {
     val hasExpenses: Boolean get() = totalPaise > 0L
     val hasIncome: Boolean get() = incomePaise > 0L
@@ -97,9 +99,11 @@ object YearMath {
         var count = 0
         var prevTotal = 0L
         var committed = 0L
+        var committedCount = 0
         var income = 0L
         var incomeCount = 0
         val byCategory = LinkedHashMap<String, Long>()
+        val categoryCounts = HashMap<String, Int>()
         val byMerchant = HashMap<String, Long>()
         val merchantCounts = HashMap<String, Int>()
         val categoryById = categories.associateBy { it.id }
@@ -126,8 +130,12 @@ object YearMath {
             counts[m - 1] += 1
             total += t.amountPaise
             count += 1
-            if (t.autopayId != null) committed += t.amountPaise
+            if (t.autopayId != null) {
+                committed += t.amountPaise
+                committedCount++
+            }
             byCategory[t.categoryId] = (byCategory[t.categoryId] ?: 0L) + t.amountPaise
+            categoryCounts[t.categoryId] = (categoryCounts[t.categoryId] ?: 0) + 1
             val name = t.merchant.trim().ifEmpty { categoryById[t.categoryId]?.name ?: "Payment" }
             byMerchant[name] = (byMerchant[name] ?: 0L) + t.amountPaise
             merchantCounts[name] = (merchantCounts[name] ?: 0) + 1
@@ -156,7 +164,9 @@ object YearMath {
         val other = entries.firstOrNull { it.first.id == otherId }
         val ordered = if (other != null) sorted + other else sorted
         val percents = MonthMath.allocatePercents(ordered.map { it.second }, total)
-        val shares = ordered.mapIndexed { i, (category, amount) -> CategoryShare(category, amount, percents[i]) }
+        val shares = ordered.mapIndexed { i, (category, amount) ->
+            CategoryShare(category, amount, percents[i], categoryCounts[category.id] ?: 0)
+        }
 
         val topMerchant = byMerchant.maxByOrNull { it.value }
         val merchants = byMerchant.entries
@@ -205,6 +215,8 @@ object YearMath {
             committedPaise = committed,
             savingsTargetPaise = savingsTarget,
             savingsTargetPct = savingsTargetPct,
+            committedCount = committedCount,
+            everydayCount = count - committedCount,
         )
     }
 

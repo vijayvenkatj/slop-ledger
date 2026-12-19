@@ -15,6 +15,7 @@ data class CategoryShare(
     val category: Category,
     val paise: Long,
     val percent: Int,
+    val count: Int = 0,
 )
 
 data class MonthReport(
@@ -41,6 +42,9 @@ data class MonthReport(
     val committedPaise: Long = 0L,
     /** Projected month-end total from the pace so far (current month only; 0 otherwise). */
     val projectedTotalPaise: Long = 0L,
+    val dailyCounts: List<Int> = List(dayCount) { 0 },
+    val committedCount: Int = 0,
+    val everydayCount: Int = 0,
 ) {
     val hasExpenses: Boolean get() = totalPaise > 0
     val isFutureMonth: Boolean get() = elapsedDays == 0
@@ -82,12 +86,18 @@ object MonthMath {
         val curRange = monthRange(ym, zone)
         val expenseTxns = transactions.filter { it.type == TxnType.EXPENSE && it.timestamp in curRange }
         val daily = LongArray(days)
+        val dailyCounts = IntArray(days)
         for (t in expenseTxns) {
             val d = dayOfMonth(t.timestamp, zone)
-            if (d in 1..days) daily[d - 1] += t.amountPaise
+            if (d in 1..days) {
+                daily[d - 1] += t.amountPaise
+                dailyCounts[d - 1] += 1
+            }
         }
         val total = expenseTxns.sumOf { it.amountPaise }
         val committed = expenseTxns.filter { it.autopayId != null }.sumOf { it.amountPaise }
+        val committedCount = expenseTxns.count { it.autopayId != null }
+        val everydayCount = expenseTxns.size - committedCount
         // Current month only: what the month is on track for at the pace so far.
         val projected = if (ym == currentYm && elapsed > 0 && total > 0L) {
             Money.roundToRupee(total * days / elapsed)
@@ -112,7 +122,11 @@ object MonthMath {
 
         // Category totals (expenses only), keyed by category id.
         val totalsByCategory = LinkedHashMap<String, Long>()
-        for (t in expenseTxns) totalsByCategory[t.categoryId] = (totalsByCategory[t.categoryId] ?: 0L) + t.amountPaise
+        val countsByCategory = HashMap<String, Int>()
+        for (t in expenseTxns) {
+            totalsByCategory[t.categoryId] = (totalsByCategory[t.categoryId] ?: 0L) + t.amountPaise
+            countsByCategory[t.categoryId] = (countsByCategory[t.categoryId] ?: 0) + 1
+        }
 
         val catById = categories.associateBy { it.id }
         val otherId = "cat_expense_other"
@@ -126,7 +140,9 @@ object MonthMath {
         val other = entries.firstOrNull { it.first.id == otherId }
         val ordered = if (other != null) sorted + other else sorted
         val percents = allocatePercents(ordered.map { it.second }, total)
-        val shares = ordered.mapIndexed { i, (c, amount) -> CategoryShare(c, amount, percents[i]) }
+        val shares = ordered.mapIndexed { i, (c, amount) ->
+            CategoryShare(c, amount, percents[i], countsByCategory[c.id] ?: 0)
+        }
 
         return MonthReport(
             year = year,
@@ -147,7 +163,35 @@ object MonthMath {
             dayCount = days,
             committedPaise = committed,
             projectedTotalPaise = projected,
+            dailyCounts = dailyCounts.toList(),
+            committedCount = committedCount,
+            everydayCount = everydayCount,
         )
+    }
+
+    fun merchantShares(
+        expenses: List<Txn>,
+        categories: List<Category>,
+        limit: Int = 4,
+    ): List<MerchantShare> {
+        if (limit <= 0) return emptyList()
+        val categoryNames = categories.associate { it.id to it.name }
+        val totals = HashMap<String, Long>()
+        val counts = HashMap<String, Int>()
+        for (t in expenses) {
+            if (t.type != TxnType.EXPENSE) continue
+            val name = t.merchant.trim().ifEmpty { categoryNames[t.categoryId] ?: "Payment" }
+            totals[name] = (totals[name] ?: 0L) + t.amountPaise
+            counts[name] = (counts[name] ?: 0) + 1
+        }
+        return totals.entries
+            .sortedWith(
+                compareByDescending<Map.Entry<String, Long>> { it.value }
+                    .thenByDescending { counts[it.key] ?: 0 }
+                    .thenBy { it.key },
+            )
+            .take(limit)
+            .map { MerchantShare(it.key, it.value, counts[it.key] ?: 0) }
     }
 
     /**
