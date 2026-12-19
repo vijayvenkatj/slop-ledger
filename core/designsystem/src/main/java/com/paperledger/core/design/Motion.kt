@@ -105,6 +105,18 @@ object PaperMotion {
     /** A hero figure counts to its new value; pulse bars morph between shapes on data changes. */
     const val COUNT_MS = 400
     const val PULSE_MORPH_MS = 320
+
+    const val CHART_GROW_MS = 600
+    const val CHART_STAGGER_MS = 14
+    const val CHART_MORPH_MS = 320
+    const val DONUT_SWEEP_MS = 720
+    const val DONUT_SEGMENT_DELAY_MS = 60
+    const val BAR_EXPAND_MS = 560
+    const val CHART_SELECT_MS = 180
+    const val TOOLTIP_MS = 140
+    const val SNACKBAR_MS = 240
+    const val DIALOG_MS = 220
+    const val MARK_MS = 280
 }
 
 /**

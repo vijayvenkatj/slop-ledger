@@ -65,42 +65,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.unit.IntOffset
 
-val LocalHaptics = androidx.compose.runtime.staticCompositionLocalOf<Haptics> {
-    error("Haptics not provided")
-}
-
-/**
- * Paper has no ripples: a tap is acknowledged with haptics and a quiet dim while it is held.
- * The press is collected in a coroutine and the animated alpha is read only inside the layer
- * (draw phase), so pressing never recomposes the row or chip that owns the modifier.
- */
-@Composable
-fun Modifier.tap(role: Role = Role.Button, onClick: () -> Unit): Modifier =
-    tap(enabled = true, role = role, onClick = onClick)
-
-@Composable
-fun Modifier.tap(enabled: Boolean, role: Role = Role.Button, onClick: () -> Unit): Modifier {
-    val interaction = remember { MutableInteractionSource() }
-    val alpha = remember { Animatable(1f) }
-    LaunchedEffect(interaction, enabled) {
-        interaction.interactions.collect { event ->
-            when (event) {
-                is PressInteraction.Press -> if (enabled) alpha.animateTo(0.56f, tween(90))
-                is PressInteraction.Release, is PressInteraction.Cancel -> alpha.animateTo(1f, tween(90))
-            }
-        }
-    }
-    return this
-        .graphicsLayer { this.alpha = alpha.value }
-        .clickable(
-            interactionSource = interaction,
-            indication = null,
-            enabled = enabled,
-            role = role,
-            onClick = onClick,
-        )
-}
-
 // ------------------------------------------------------------------ text atoms
 
 @Composable
